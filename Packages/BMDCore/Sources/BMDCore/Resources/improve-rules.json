@@ -1,0 +1,469 @@
+{
+  "version": 1,
+  "settings": {
+    "loginItems": "x-apple.systempreferences:com.apple.LoginItems-Settings.extension",
+    "battery": "x-apple.systempreferences:com.apple.Battery-Settings.extension",
+    "spotlight": "x-apple.systempreferences:com.apple.Spotlight-Settings.extension",
+    "storage": "x-apple.systempreferences:com.apple.settings.Storage",
+    "softwareUpdate": "x-apple.systempreferences:com.apple.Software-Update-Settings.extension",
+    "lockScreen": "x-apple.systempreferences:com.apple.Lock-Screen-Settings.extension",
+    "securityImprovements": "x-apple.systempreferences:com.apple.SecurityImprovements-Settings.extension",
+    "firewall": "x-apple.systempreferences:com.apple.Network-Settings.extension?Firewall",
+    "fileVault": "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?FileVault",
+    "users": "x-apple.systempreferences:com.apple.Users-Groups-Settings.extension",
+    "timeMachine": "x-apple.systempreferences:com.apple.Time-Machine-Settings.extension"
+  },
+  "advice": [
+    {
+      "id": "scan.none",
+      "title": "Scan your disk",
+      "detail": "bmd has not looked at your disk yet. A scan takes a few seconds and shows caches, leftovers of removed apps, duplicates and apps you no longer use."
+    },
+    {
+      "id": "scan.stale",
+      "title": "Scan again: the last scan is {days} days old",
+      "detail": "Caches and leftovers pile up again quickly. A fresh scan takes seconds and keeps the storage score and these tips accurate."
+    },
+    {
+      "id": "scan.quiet",
+      "title": "The last scan was a quiet one",
+      "detail": "It stayed out of Desktop, Documents, Downloads and other apps' containers, so leftovers and large files there were not looked at. A full scan sees everything; with Full Disk Access on, macOS asks nothing."
+    },
+    {
+      "id": "watch.none",
+      "title": "Watch your Mac while you work",
+      "detail": "WATCH samples what runs in the background and what costs memory, CPU and battery. Ten minutes is enough for a first look; an hour of normal work gives a much better picture, and the longer it runs, the more reliable the advice.",
+      "steps": [
+        "Start WATCH, then keep working as usual: bmd waits in the menu bar.",
+        "Come back when it finishes: the report and this page update."
+      ]
+    },
+    {
+      "id": "watch.more",
+      "title": "A few more minutes of WATCH would help",
+      "detail": "The picture of memory, CPU and heat rests on {minutes} of WATCH so far. Ten minutes of normal work make it dependable; leaks and battery drain only show up in longer sessions."
+    },
+    {
+      "id": "watch.stale",
+      "title": "Watch again: the last session was {days} days ago",
+      "detail": "This page describes what the last WATCH session saw. Ten minutes while you work bring it up to date; it updates while the session runs."
+    },
+    {
+      "id": "disk.low",
+      "title": "Your startup disk is nearly full: {free} free ({percent})",
+      "detail": "macOS needs free space for virtual memory, updates and snapshots. With too little, apps slow down, updates fail and the Mac can stop saving files.",
+      "steps": [
+        "Trash the items DISK marks safe, then look at the largest items marked LOOK.",
+        "Local Time Machine snapshots can hold a lot of space: the command below lists them. macOS deletes them itself when space runs low, or after 24 hours.",
+        "Empty the Trash afterwards: until then nothing is freed."
+      ]
+    },
+    {
+      "id": "disk.safe",
+      "title": "Free {size} with one click",
+      "detail": "Your last scan found {size} of caches and leftovers that are safe to delete: everything in them is rebuilt or downloaded again when needed."
+    },
+    {
+      "id": "disk.leftovers",
+      "title": "{count} left {size} behind",
+      "detail": "Settings, caches and data of apps you have uninstalled are still on the disk. Nothing uses them any more.",
+      "steps": [
+        "Open the OLD APPS filter in DISK: leftovers are grouped by app, with the last time each was used."
+      ]
+    },
+    {
+      "id": "disk.unused",
+      "title": "{count} not been used for months",
+      "detail": "{apps}: not opened for more than six months, judging by when they last saved anything. Removing apps you no longer need frees space and often removes background helpers too.",
+      "steps": [
+        "Drag the app to the Trash in Finder (or use its own uninstaller, if it has one).",
+        "Scan again: bmd then offers what the app left behind."
+      ]
+    },
+    {
+      "id": "disk.duplicates",
+      "title": "{size} of duplicate files",
+      "detail": "Some files exist twice or more with identical contents. bmd keeps the oldest copy and offers the others."
+    },
+    {
+      "id": "disk.spotlight",
+      "title": "Keep project folders out of Spotlight",
+      "detail": "Your scan found {count} project build folders (node_modules, build output, virtual environments). Spotlight indexes the files in them again after installs and builds.",
+      "steps": [
+        "Open Spotlight settings and click Search Privacy.",
+        "Add the folder where you keep your code. Apple's caveat: for excluded folders you may not be told about updates of apps inside them, so do not exclude Applications."
+      ]
+    },
+    {
+      "id": "memory.pressure",
+      "title": "Memory has been tight {percent} of the time",
+      "detail": "When memory runs short macOS compresses it and then swaps to disk, and everything slows down. The largest users at those times: {top}.",
+      "steps": [
+        "Quit apps you are not using, and close tabs and windows you no longer need.",
+        "In Activity Monitor, the Memory tab and its Memory Pressure graph show what holds memory right now."
+      ]
+    },
+    {
+      "id": "memory.browser",
+      "title": "{browser} used {size} of memory",
+      "detail": "{tip}"
+    },
+    {
+      "id": "memory.leak",
+      "title": "Memory that only grows: {apps}",
+      "detail": "These apps used more and more memory without ever giving it back, the usual sign of a leak. Restarting the app frees it; if it keeps happening, update it or report it to its developer."
+    },
+    {
+      "id": "system.uptime",
+      "title": "Restart: the Mac has run for {days} days",
+      "detail": "A restart clears memory leaked by apps and system services (swap in use now: {swap}) and finishes installing updates. A restart a week or two is plenty."
+    },
+    {
+      "id": "cpu.background",
+      "title": "Apps working in the background: {apps}",
+      "detail": "These apps used CPU while you never had them in front (averaged over the last WATCH session). That costs battery and makes the Mac warmer.",
+      "steps": [
+        "Look in each app's settings for sync, indexing or background refresh you do not need, or quit it when you are not using it.",
+        "Login Items & Extensions lists apps that start at login and those allowed to run in the background; switch off the ones you do not need."
+      ]
+    },
+    {
+      "id": "cpu.thermal",
+      "title": "The Mac got hot for {minutes}",
+      "detail": "When it overheats macOS slows the processor down to cool off. The WATCH report shows what was busiest at those times.",
+      "steps": [
+        "Give it air: hard surfaces, nothing over the vents.",
+        "Quit or pause whatever was busiest then; Activity Monitor's CPU tab shows it live."
+      ]
+    },
+    {
+      "id": "cpu.respawn",
+      "title": "Something keeps crashing and restarting: {apps}",
+      "detail": "The system restarted these over and over. That wastes CPU and battery and usually means a broken install.",
+      "steps": [
+        "Update or reinstall the app it belongs to, or remove it if you do not use it."
+      ]
+    },
+    {
+      "id": "cpu.rosetta",
+      "title": "Intel-only apps: {apps}",
+      "detail": "These run through Rosetta translation, which costs extra CPU and battery. Check the developer's site for an Apple silicon (Universal) version."
+    },
+    {
+      "id": "battery.health",
+      "title": "Battery at {health} of its original capacity ({cycles} cycles)",
+      "detail": "macOS rates its condition as \"{condition}\". A worn battery holds less charge and can make the Mac slow down under load.",
+      "steps": [
+        "Battery settings > Battery Health shows macOS's verdict and whether service is recommended.",
+        "Optimized Battery Charging (or Manage battery longevity) slows further wear: keep it on."
+      ]
+    },
+    {
+      "id": "battery.drain",
+      "title": "The battery loses {rate} an hour",
+      "detail": "At that rate a full charge lasts about {hours} hours. The CPU & HEAT tips show what worked in the background.",
+      "steps": [
+        "Set Low Power Mode to Only on Battery in Battery settings.",
+        "Lower screen brightness and quit apps you are not using; turn off Bluetooth and Wi-Fi when you do not need them."
+      ]
+    },
+    {
+      "id": "energy.helpers",
+      "title": "Background helpers you may not need: {apps}",
+      "detail": "Updaters and helpers like these run whether or not their app is open. Each costs a little memory and battery.",
+      "steps": [
+        "Login Items & Extensions > Allow in the Background lists them by app. Switch off the ones whose app you rarely use (remember to update that app yourself)."
+      ]
+    },
+    {
+      "id": "security.suspicious",
+      "title": "Check what WATCH flagged: {items}",
+      "detail": "WATCH saw programs that are unsigned, run from odd places, or start scripts in the background. Most turn out to be tools you installed yourself, but this is also how Mac malware behaves.",
+      "steps": [
+        "Open the report: each finding says how to check it and how to stop it.",
+        "If you cannot explain one, remove it and change the passwords you use in your browser."
+      ]
+    },
+    {
+      "id": "background.orphaned",
+      "title": "{count}: {items}",
+      "detail": "These are set to start automatically, but the program they start no longer exists: left over from apps you removed. macOS keeps trying to start them.",
+      "steps": [
+        "DISK lists them under OLD APPS. Those in your own Library can be trashed there; those in /Library are shown in Finder, which asks for your password."
+      ]
+    },
+    {
+      "id": "background.many",
+      "title": "{count} background items installed by apps",
+      "detail": "Each launch agent or daemon starts with the Mac or at login. Most are harmless, but every one costs a little memory and some wake the Mac up regularly.",
+      "steps": [
+        "Login Items & Extensions shows them by app; switch off those of apps you rarely use."
+      ]
+    },
+    {
+      "id": "background.new",
+      "title": "New background items: {items}",
+      "detail": "These were added or changed in the last two weeks. Fine if you just installed or updated the app they belong to; otherwise find out what they are."
+    }
+  ],
+  "checkup": [
+    {
+      "id": "updates.pending",
+      "title": "Install waiting updates",
+      "why": "Updates close security holes that are already public. A new major version of macOS is not counted here: that one is your choice.",
+      "steps": [
+        "Open Software Update and install what is listed."
+      ],
+      "settings": "softwareUpdate",
+      "source": {
+        "title": "About background updates in macOS",
+        "url": "https://support.apple.com/101591"
+      },
+      "probe": "pendingUpdates"
+    },
+    {
+      "id": "updates.security",
+      "title": "Security updates install themselves",
+      "why": "Security files and system data are small, need no restart and protect against known malware.",
+      "steps": [
+        "Software Update > the info button next to Automatic Updates.",
+        "Turn on Install system data files and security updates."
+      ],
+      "settings": "softwareUpdate",
+      "source": {
+        "title": "About background updates in macOS",
+        "url": "https://support.apple.com/101591"
+      },
+      "probe": "securityUpdates"
+    },
+    {
+      "id": "security.improvements",
+      "title": "Background Security Improvements",
+      "why": "Since macOS 26 Apple fixes Safari and system libraries between updates. Turned off, the fixes wait for the next full update.",
+      "steps": [
+        "Privacy & Security > Background Security Improvements.",
+        "Make sure Automatically Install is on."
+      ],
+      "settings": "securityImprovements",
+      "source": {
+        "title": "About background updates in macOS",
+        "url": "https://support.apple.com/101591"
+      }
+    },
+    {
+      "id": "security.login",
+      "title": "A password is needed to log in",
+      "why": "With automatic login anyone who opens the Mac is in.",
+      "steps": [
+        "Users & Groups > Automatically log in as: Off."
+      ],
+      "settings": "users",
+      "source": {
+        "title": "Set up your Mac to be secure",
+        "url": "https://support.apple.com/guide/mac-help/flvlt003/mac"
+      },
+      "probe": "automaticLogin"
+    },
+    {
+      "id": "security.filevault",
+      "title": "FileVault is on",
+      "why": "Macs with Apple silicon or a T2 chip encrypt their disk anyway, but without FileVault the data unlocks without your password.",
+      "steps": [
+        "Privacy & Security > FileVault: should say it is turned on.",
+        "Keep the recovery key somewhere other than this Mac."
+      ],
+      "settings": "fileVault",
+      "source": {
+        "title": "Set up your Mac to be secure",
+        "url": "https://support.apple.com/guide/mac-help/flvlt003/mac"
+      }
+    },
+    {
+      "id": "security.firewall",
+      "title": "The firewall",
+      "why": "It blocks unwanted connections from other devices on the network, which matters most on public Wi-Fi.",
+      "steps": [
+        "Network > Firewall: turn it on.",
+        "Options lets you allow a particular app that needs incoming connections."
+      ],
+      "settings": "firewall",
+      "source": {
+        "title": "Change Firewall settings on Mac",
+        "url": "https://support.apple.com/guide/mac-help/mh11783/mac"
+      }
+    },
+    {
+      "id": "security.lock",
+      "title": "Password soon after sleep",
+      "why": "An unattended Mac should ask for the password when it wakes.",
+      "steps": [
+        "Lock Screen > Require password after screen saver begins or display is turned off: Immediately, or a few seconds."
+      ],
+      "settings": "lockScreen",
+      "source": {
+        "title": "Set up your Mac to be secure",
+        "url": "https://support.apple.com/guide/mac-help/flvlt003/mac"
+      }
+    },
+    {
+      "id": "background.login",
+      "title": "What opens at login and works in the background",
+      "why": "The list grows with every app you try. Apps removed from it start when you open them, and cost nothing until then.",
+      "steps": [
+        "Under Open at Login, remove what you do not need right after starting.",
+        "Under App Background Activity, switch off apps that have no reason to work while closed. Leave on what syncs or backs up."
+      ],
+      "settings": "loginItems",
+      "source": {
+        "title": "Change Login Items & Extensions settings",
+        "url": "https://support.apple.com/guide/mac-help/mtusr003/mac"
+      }
+    },
+    {
+      "id": "battery.mode",
+      "title": "Low Power Mode on battery",
+      "why": "It lowers energy use when unplugged; for browsing and writing you will hardly notice.",
+      "steps": [
+        "Battery > Low Power Mode: Only on Battery."
+      ],
+      "settings": "battery",
+      "source": {
+        "title": "Save energy on your Mac",
+        "url": "https://support.apple.com/guide/mac-help/mh35848/mac"
+      },
+      "laptop": true
+    },
+    {
+      "id": "battery.charging",
+      "title": "Optimized charging or a charge limit",
+      "why": "A battery kept full ages faster. Optimized Battery Charging holds at 80% until you need more; on recent Macs a Charge Limit does it always.",
+      "steps": [
+        "Battery > the info button next to Charging.",
+        "Turn on Optimized Battery Charging, or set a Charge Limit if the Mac is mostly plugged in."
+      ],
+      "settings": "battery",
+      "source": {
+        "title": "Optimized Battery Charging and Charge Limit",
+        "url": "https://support.apple.com/102338"
+      },
+      "laptop": true
+    },
+    {
+      "id": "battery.display",
+      "title": "The display turns off when idle",
+      "why": "The screen is one of the biggest consumers. A few minutes of idling is enough.",
+      "steps": [
+        "Lock Screen > Turn display off on battery when inactive: 10 minutes or less."
+      ],
+      "settings": "lockScreen",
+      "source": {
+        "title": "Save energy on your Mac",
+        "url": "https://support.apple.com/guide/mac-help/mh35848/mac"
+      },
+      "laptop": true,
+      "probe": "displaySleep"
+    },
+    {
+      "id": "battery.network",
+      "title": "No waking for the network on battery",
+      "why": "Wake for network access keeps waking a sleeping Mac for other devices.",
+      "steps": [
+        "Battery > Options > Wake for network access: Only on Power Adapter, or Never."
+      ],
+      "settings": "battery",
+      "source": {
+        "title": "Change Battery settings on a Mac laptop",
+        "url": "https://support.apple.com/guide/mac-help/mchlfc3b7879/mac"
+      },
+      "laptop": true,
+      "probe": "wakeForNetwork"
+    },
+    {
+      "id": "storage.recommendations",
+      "title": "macOS's own storage recommendations",
+      "why": "macOS knows about things bmd stays out of: Photos, Messages attachments, music, iOS backups.",
+      "steps": [
+        "General > Storage: look through the recommendations and the larger categories.",
+        "Empty the Trash afterwards: space is freed only then."
+      ],
+      "settings": "storage",
+      "source": {
+        "title": "Free up storage space on Mac",
+        "url": "https://support.apple.com/102624"
+      }
+    },
+    {
+      "id": "backup.timemachine",
+      "title": "A recent backup",
+      "why": "Before any big clean-up, and in general: a disk can fail any day.",
+      "steps": [
+        "Time Machine: check the date of the latest backup, or set up a disk."
+      ],
+      "settings": "timeMachine",
+      "source": {
+        "title": "Back up your Mac with Time Machine",
+        "url": "https://support.apple.com/104984"
+      }
+    }
+  ],
+  "voice": {
+    "moods": {
+      "unknown": [
+        "Hi, I am new here. Let me look around and I will tell you how I feel.",
+        "We have not met properly yet. A scan and ten minutes of WATCH, and I will know my own shape."
+      ],
+      "great": [
+        "I feel light and quick. Thank you for looking after me!",
+        "Everything hums. You are a good human.",
+        "Plenty of room, cool head, nothing nagging me. Best day.",
+        "I could run up a wall right now. Thanks for keeping me tidy!"
+      ],
+      "fine": [
+        "I am doing all right. A little care would make me shine.",
+        "Good enough to work, not quite enough to dance.",
+        "Nothing hurts. A few things itch."
+      ],
+      "tired": [
+        "I am a bit worn out. Could you help me with the first thing on the list?",
+        "Heavy day. Some of what I carry is not even ours.",
+        "I keep going, but I would love a break. Start at the top of the list?"
+      ],
+      "sick": [
+        "I do not feel well. Please look at the red ones first.",
+        "Something is really weighing on me. Can we fix it together?"
+      ]
+    },
+    "asks": {
+      "scan.none": "Could you let me look at the disk?",
+      "scan.stale": "It has been a while since we looked at the disk together.",
+      "scan.quiet": "I tiptoed past some folders last time. May I look properly?",
+      "watch.none": "Let me watch while you work: ten minutes to start with.",
+      "watch.more": "A few more minutes of watching and I will be surer how I feel.",
+      "watch.stale": "I have not looked around for days. Ten minutes?",
+      "disk.low": "I am running out of room. Can we throw some things out?",
+      "disk.safe": "There are things here I can let go of, no regrets.",
+      "disk.leftovers": "Some apps moved out and left their boxes. Shall we clear them?",
+      "disk.unused": "A few apps have not been opened for ages. Do we still need them?",
+      "disk.duplicates": "I am carrying some files twice.",
+      "disk.spotlight": "Spotlight keeps reading your build folders. It can skip them.",
+      "memory.pressure": "My head is full. Could you close a few heavy apps?",
+      "memory.browser": "So many tabs. Could some of them go?",
+      "memory.leak": "One app keeps asking for more and never gives back. Restart it?",
+      "system.uptime": "I have been up for days. A restart would feel like sleep.",
+      "cpu.background": "Some apps keep running while you are not looking. Can we calm them down?",
+      "cpu.thermal": "I got hot. Some air, please?",
+      "cpu.respawn": "Something keeps falling over and getting up again. It is dizzying.",
+      "cpu.rosetta": "Some apps speak Intel to me. I translate all day.",
+      "battery.health": "My battery is not what it used to be.",
+      "battery.drain": "I am losing charge fast. Low Power Mode would help.",
+      "energy.helpers": "There are helpers here that help nobody.",
+      "security.suspicious": "I saw something I do not trust. Please check it with me.",
+      "background.orphaned": "Something tries to start at every login and cannot find itself.",
+      "background.many": "Many things start on their own. Do they all have to?",
+      "background.new": "Something new moved in. Do you know it?"
+    },
+    "improved": "I feel better than before: {delta} HP since {since}.",
+    "worse": "I was better on {since}: I have lost {delta} HP.",
+    "watchful": "The thing I did not trust has not come back. I keep an eye out."
+  }
+}

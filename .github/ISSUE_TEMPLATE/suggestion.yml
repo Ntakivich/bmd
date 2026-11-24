@@ -1,0 +1,29 @@
+name: A wrong or missing suggestion
+description: DISK, WATCH or IMPROVE got something wrong, or missed something
+labels: [rules]
+body:
+  - type: markdown
+    attributes:
+      value: Please remove personal data first. Paths and screenshots can show your user name, file names and installed apps. Write `~` instead of your home folder.
+  - type: dropdown
+    id: section
+    attributes:
+      label: Where
+      options: [DISK, WATCH, IMPROVE]
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Which app or program, and its bundle id if you know it
+  - type: input
+    id: path
+    attributes:
+      label: Path
+      placeholder: ~/Library/Application Support/Example
+  - type: textarea
+    id: what
+    attributes:
+      label: What did bmd say, and what should it say?
+    validations:
+      required: true

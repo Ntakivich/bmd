@@ -1,0 +1,1610 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "xcode.derived-data",
+      "category": "Xcode",
+      "label": "safe",
+      "explanation": "Build products and indexes for your Xcode projects. It is rebuilt automatically when needed. The next build of each project will be slower.",
+      "paths": [
+        "~/Library/Developer/Xcode/DerivedData"
+      ],
+      "title": "Xcode DerivedData"
+    },
+    {
+      "id": "xcode.previews",
+      "category": "Xcode",
+      "label": "safe",
+      "explanation": "SwiftUI preview build data. It is rebuilt automatically when needed.",
+      "paths": [
+        "~/Library/Developer/Xcode/UserData/Previews"
+      ],
+      "title": "Xcode Previews"
+    },
+    {
+      "id": "xcode.device-support",
+      "category": "Xcode",
+      "label": "safe",
+      "explanation": "Debug symbols copied from devices you connected. Xcode copies them again the next time a device is connected.",
+      "paths": [
+        "~/Library/Developer/Xcode/*DeviceSupport/*"
+      ],
+      "title": "Device support: {name}"
+    },
+    {
+      "id": "xcode.doc-cache",
+      "category": "Xcode",
+      "label": "safe",
+      "explanation": "Downloaded Xcode documentation index. It is rebuilt automatically when needed.",
+      "paths": [
+        "~/Library/Developer/Xcode/DocumentationCache"
+      ],
+      "title": "Xcode documentation cache"
+    },
+    {
+      "id": "xcode.archives",
+      "category": "Xcode",
+      "label": "attention",
+      "explanation": "Archived app builds with their debug symbols. Keep archives of versions you shipped if you need to symbolicate their crash reports.",
+      "paths": [
+        "~/Library/Developer/Xcode/Archives/*"
+      ],
+      "title": "Xcode archives: {name}"
+    },
+    {
+      "id": "xcode.sim-caches",
+      "category": "Xcode",
+      "label": "safe",
+      "explanation": "Simulator caches. It is rebuilt automatically when needed.",
+      "paths": [
+        "~/Library/Developer/CoreSimulator/Caches"
+      ],
+      "title": "Simulator caches"
+    },
+    {
+      "id": "xcode.sim-devices",
+      "category": "Xcode",
+      "label": "attention",
+      "explanation": "Simulator devices with their installed apps and data. Do not delete these folders by hand; let Xcode remove the ones it can no longer use.",
+      "paths": [
+        "~/Library/Developer/CoreSimulator/Devices"
+      ],
+      "title": "Simulator devices",
+      "trashable": false,
+      "command": "xcrun simctl delete unavailable"
+    },
+    {
+      "id": "xcode.sim-runtimes",
+      "category": "Xcode",
+      "label": "attention",
+      "explanation": "Downloaded simulator runtimes (several GB each). Remove the versions you no longer test against in Xcode > Settings > Components.",
+      "paths": [
+        "/Library/Developer/CoreSimulator/Volumes",
+        "/Library/Developer/CoreSimulator/Images",
+        "/Library/Developer/CoreSimulator/Cryptex"
+      ],
+      "title": "Simulator runtimes",
+      "trashable": false,
+      "command": "xcrun simctl runtime list"
+    },
+    {
+      "id": "xcode.swiftpm-cache",
+      "category": "Xcode",
+      "label": "safe",
+      "explanation": "Swift Package Manager download cache. Packages are downloaded again when needed.",
+      "paths": [
+        "~/Library/Caches/org.swift.swiftpm",
+        "~/Library/org.swift.swiftpm/repositories"
+      ],
+      "title": "Swift package cache"
+    },
+    {
+      "id": "xcode.app-cache",
+      "category": "Xcode",
+      "label": "safe",
+      "explanation": "Xcode's own cache. It is rebuilt automatically when needed.",
+      "paths": [
+        "~/Library/Caches/com.apple.dt.Xcode"
+      ],
+      "title": "Xcode cache"
+    },
+    {
+      "id": "js.npm-cache",
+      "category": "JavaScript",
+      "label": "safe",
+      "explanation": "npm's download cache. Packages are downloaded again when needed.",
+      "paths": [
+        "~/.npm/_cacache",
+        "~/.npm/_npx",
+        "~/.npm/_logs"
+      ],
+      "title": "npm cache ({name})",
+      "command": "npm cache clean --force"
+    },
+    {
+      "id": "js.yarn-cache",
+      "category": "JavaScript",
+      "label": "safe",
+      "explanation": "Yarn's download cache. Packages are downloaded again when needed.",
+      "paths": [
+        "~/Library/Caches/Yarn",
+        "~/.yarn/berry/cache",
+        "~/.cache/yarn"
+      ],
+      "title": "Yarn cache",
+      "command": "yarn cache clean"
+    },
+    {
+      "id": "js.pnpm-store",
+      "category": "JavaScript",
+      "label": "safe",
+      "explanation": "pnpm's package store. Packages are downloaded again when needed. Space is only freed for packages no project still links to.",
+      "paths": [
+        "~/Library/pnpm/store",
+        "~/.pnpm-store",
+        "~/Library/Caches/pnpm",
+        "~/.local/share/pnpm/store"
+      ],
+      "title": "pnpm store",
+      "command": "pnpm store prune"
+    },
+    {
+      "id": "js.bun-cache",
+      "category": "JavaScript",
+      "label": "safe",
+      "explanation": "Bun's download cache. Packages are downloaded again when needed.",
+      "paths": [
+        "~/.bun/install/cache"
+      ],
+      "title": "Bun cache"
+    },
+    {
+      "id": "js.deno-cache",
+      "category": "JavaScript",
+      "label": "safe",
+      "explanation": "Deno's module cache. Modules are downloaded again when needed.",
+      "paths": [
+        "~/Library/Caches/deno"
+      ],
+      "title": "Deno cache"
+    },
+    {
+      "id": "js.node-versions",
+      "category": "JavaScript",
+      "label": "attention",
+      "explanation": "A Node.js version installed by a version manager. Remove versions no project uses any more.",
+      "paths": [
+        "~/.nvm/versions/node/*",
+        "~/.fnm/node-versions/*",
+        "~/Library/Application Support/fnm/node-versions/*",
+        "~/.volta/tools/image/node/*",
+        "~/.n/n/versions/node/*"
+      ],
+      "title": "Node.js {name}"
+    },
+    {
+      "id": "js.nvm-cache",
+      "category": "JavaScript",
+      "label": "safe",
+      "explanation": "Downloaded Node.js archives kept by nvm after installing.",
+      "paths": [
+        "~/.nvm/.cache"
+      ],
+      "title": "nvm download cache",
+      "command": "nvm cache clear"
+    },
+    {
+      "id": "js.node-modules",
+      "category": "JavaScript",
+      "label": "attention",
+      "explanation": "Installed dependencies of a project you have not touched for a month. Restore them any time by running your package manager's install command in the project.",
+      "names": [
+        "node_modules"
+      ],
+      "parentMarkers": [
+        "package.json"
+      ],
+      "projectStaleDays": 30,
+      "title": "node_modules"
+    },
+    {
+      "id": "js.next-build",
+      "category": "JavaScript",
+      "label": "attention",
+      "explanation": "Build output of a JavaScript project you have not touched for a month. It is recreated by the next build.",
+      "names": [
+        ".next",
+        ".nuxt",
+        ".turbo",
+        ".parcel-cache",
+        ".svelte-kit"
+      ],
+      "parentMarkers": [
+        "package.json"
+      ],
+      "projectStaleDays": 30,
+      "title": "Build output ({name})"
+    },
+    {
+      "id": "py.pip-cache",
+      "category": "Python",
+      "label": "safe",
+      "explanation": "pip's download and wheel cache. Packages are downloaded again when needed.",
+      "paths": [
+        "~/Library/Caches/pip",
+        "~/.cache/pip"
+      ],
+      "title": "pip cache",
+      "command": "pip cache purge"
+    },
+    {
+      "id": "py.uv-cache",
+      "category": "Python",
+      "label": "safe",
+      "explanation": "uv's package cache. Packages are downloaded again when needed.",
+      "paths": [
+        "~/.cache/uv",
+        "~/Library/Caches/uv"
+      ],
+      "title": "uv cache",
+      "command": "uv cache clean"
+    },
+    {
+      "id": "py.poetry-cache",
+      "category": "Python",
+      "label": "safe",
+      "explanation": "Poetry's download cache. Packages are downloaded again when needed.",
+      "paths": [
+        "~/Library/Caches/pypoetry/cache",
+        "~/Library/Caches/pypoetry/artifacts"
+      ],
+      "title": "Poetry cache"
+    },
+    {
+      "id": "py.poetry-envs",
+      "category": "Python",
+      "label": "attention",
+      "explanation": "A virtual environment created by Poetry. Recreate it with `poetry install` in the project.",
+      "paths": [
+        "~/Library/Caches/pypoetry/virtualenvs/*"
+      ],
+      "title": "Poetry environment: {name}"
+    },
+    {
+      "id": "py.conda-pkgs",
+      "category": "Python",
+      "label": "safe",
+      "explanation": "Conda's downloaded package cache. Packages are downloaded again when needed.",
+      "paths": [
+        "~/miniconda3/pkgs",
+        "~/anaconda3/pkgs",
+        "~/miniforge3/pkgs",
+        "~/mambaforge/pkgs",
+        "~/opt/miniconda3/pkgs",
+        "~/opt/anaconda3/pkgs",
+        "~/.conda/pkgs"
+      ],
+      "title": "Conda package cache",
+      "command": "conda clean --all"
+    },
+    {
+      "id": "py.conda-envs",
+      "category": "Python",
+      "label": "attention",
+      "explanation": "A conda environment. Remove environments you no longer use.",
+      "paths": [
+        "~/miniconda3/envs/*",
+        "~/anaconda3/envs/*",
+        "~/miniforge3/envs/*",
+        "~/mambaforge/envs/*",
+        "~/opt/miniconda3/envs/*",
+        "~/opt/anaconda3/envs/*",
+        "~/.conda/envs/*"
+      ],
+      "title": "Conda environment: {name}"
+    },
+    {
+      "id": "py.pyenv-versions",
+      "category": "Python",
+      "label": "attention",
+      "explanation": "A Python version installed by pyenv. Remove versions no project uses any more.",
+      "paths": [
+        "~/.pyenv/versions/*"
+      ],
+      "title": "Python {name} (pyenv)"
+    },
+    {
+      "id": "py.virtualenvwrapper",
+      "category": "Python",
+      "label": "attention",
+      "explanation": "A Python virtual environment. Remove it if its project is gone.",
+      "paths": [
+        "~/.virtualenvs/*",
+        "~/.local/share/virtualenvs/*"
+      ],
+      "title": "Virtual environment: {name}"
+    },
+    {
+      "id": "py.venv",
+      "category": "Python",
+      "label": "attention",
+      "explanation": "A Python virtual environment in a project you have not touched for a month. Recreate it from the project's requirements when you need it again.",
+      "selfMarker": "pyvenv.cfg",
+      "projectStaleDays": 30,
+      "title": "Python virtual environment ({name})"
+    },
+    {
+      "id": "py.tox",
+      "category": "Python",
+      "label": "attention",
+      "explanation": "Test environments of a Python project you have not touched for a month. They are recreated on the next test run.",
+      "names": [
+        ".tox",
+        ".nox"
+      ],
+      "projectStaleDays": 30,
+      "title": "Test environments ({name})"
+    },
+    {
+      "id": "rust.cargo-registry",
+      "category": "Rust",
+      "label": "safe",
+      "explanation": "Cargo's downloaded crates and git checkouts. They are downloaded again when needed.",
+      "paths": [
+        "~/.cargo/registry",
+        "~/.cargo/git"
+      ],
+      "title": "Cargo {name} cache"
+    },
+    {
+      "id": "rust.toolchains",
+      "category": "Rust",
+      "label": "attention",
+      "explanation": "An installed Rust toolchain. Remove toolchains you no longer build with.",
+      "paths": [
+        "~/.rustup/toolchains/*"
+      ],
+      "title": "Rust toolchain: {name}",
+      "command": "rustup toolchain list"
+    },
+    {
+      "id": "rust.target",
+      "category": "Rust",
+      "label": "attention",
+      "explanation": "Build output of a Rust project you have not touched for a month. It is recreated by the next build.",
+      "names": [
+        "target"
+      ],
+      "parentMarkers": [
+        "Cargo.toml"
+      ],
+      "projectStaleDays": 30,
+      "title": "Rust build output (target)"
+    },
+    {
+      "id": "go.build-cache",
+      "category": "Go",
+      "label": "safe",
+      "explanation": "Go's build cache. It is rebuilt automatically when needed.",
+      "paths": [
+        "~/Library/Caches/go-build"
+      ],
+      "title": "Go build cache",
+      "command": "go clean -cache"
+    },
+    {
+      "id": "go.mod-cache",
+      "category": "Go",
+      "label": "safe",
+      "explanation": "Go's downloaded modules. They are downloaded again when needed.",
+      "paths": [
+        "~/go/pkg/mod"
+      ],
+      "title": "Go module cache",
+      "command": "go clean -modcache"
+    },
+    {
+      "id": "jvm.gradle-caches",
+      "category": "JVM",
+      "label": "safe",
+      "explanation": "Gradle's dependency and build caches, and downloaded Gradle versions. They are downloaded again when needed.",
+      "paths": [
+        "~/.gradle/caches",
+        "~/.gradle/wrapper/dists",
+        "~/.gradle/daemon"
+      ],
+      "title": "Gradle {name}"
+    },
+    {
+      "id": "jvm.maven-repo",
+      "category": "JVM",
+      "label": "safe",
+      "explanation": "Maven's local repository. Dependencies are downloaded again when needed; artifacts you installed locally must be rebuilt.",
+      "paths": [
+        "~/.m2/repository"
+      ],
+      "title": "Maven repository"
+    },
+    {
+      "id": "jvm.jdks",
+      "category": "JVM",
+      "label": "attention",
+      "explanation": "An installed JDK. Remove versions no project uses any more.",
+      "paths": [
+        "~/Library/Java/JavaVirtualMachines/*",
+        "~/.sdkman/candidates/java/*"
+      ],
+      "title": "JDK: {name}"
+    },
+    {
+      "id": "jvm.gradle-build",
+      "category": "JVM",
+      "label": "attention",
+      "explanation": "Build output of a Gradle project you have not touched for a month. It is recreated by the next build.",
+      "names": [
+        "build"
+      ],
+      "parentMarkers": [
+        "build.gradle",
+        "build.gradle.kts",
+        "settings.gradle",
+        "settings.gradle.kts"
+      ],
+      "projectStaleDays": 30,
+      "title": "Gradle build output"
+    },
+    {
+      "id": "swift.build",
+      "category": "Xcode",
+      "label": "attention",
+      "explanation": "Build output of a Swift package you have not touched for a month. It is recreated by the next build.",
+      "names": [
+        ".build"
+      ],
+      "parentMarkers": [
+        "Package.swift"
+      ],
+      "projectStaleDays": 30,
+      "title": "Swift package build output"
+    },
+    {
+      "id": "dotnet.nuget",
+      "category": "Other languages",
+      "label": "safe",
+      "explanation": "NuGet's package cache. Packages are downloaded again when needed.",
+      "paths": [
+        "~/.nuget/packages"
+      ],
+      "title": "NuGet packages"
+    },
+    {
+      "id": "php.composer-cache",
+      "category": "Other languages",
+      "label": "safe",
+      "explanation": "Composer's download cache. Packages are downloaded again when needed.",
+      "paths": [
+        "~/Library/Caches/composer",
+        "~/.composer/cache"
+      ],
+      "title": "Composer cache"
+    },
+    {
+      "id": "php.vendor",
+      "category": "Other languages",
+      "label": "attention",
+      "explanation": "Installed dependencies of a PHP project you have not touched for a month. Restore them with `composer install`.",
+      "names": [
+        "vendor"
+      ],
+      "parentMarkers": [
+        "composer.json"
+      ],
+      "projectStaleDays": 30,
+      "title": "Composer vendor folder"
+    },
+    {
+      "id": "ruby.versions",
+      "category": "Other languages",
+      "label": "attention",
+      "explanation": "A Ruby version installed by a version manager. Remove versions no project uses any more.",
+      "paths": [
+        "~/.rbenv/versions/*",
+        "~/.rvm/rubies/*"
+      ],
+      "title": "Ruby {name}"
+    },
+    {
+      "id": "ruby.bundle-vendor",
+      "category": "Other languages",
+      "label": "attention",
+      "explanation": "Installed gems of a Ruby project you have not touched for a month. Restore them with `bundle install`.",
+      "names": [
+        "vendor"
+      ],
+      "parentMarkers": [
+        "Gemfile"
+      ],
+      "projectStaleDays": 30,
+      "title": "Bundler vendor folder"
+    },
+    {
+      "id": "infra.terraform",
+      "category": "Other languages",
+      "label": "attention",
+      "explanation": "Downloaded Terraform providers of a project you have not touched for a month. Restore them with `terraform init`.",
+      "names": [
+        ".terraform"
+      ],
+      "projectStaleDays": 30,
+      "title": "Terraform providers"
+    },
+    {
+      "id": "mobile.cocoapods-cache",
+      "category": "Mobile",
+      "label": "safe",
+      "explanation": "CocoaPods' download cache. Pods are downloaded again when needed.",
+      "paths": [
+        "~/Library/Caches/CocoaPods"
+      ],
+      "title": "CocoaPods cache",
+      "command": "pod cache clean --all"
+    },
+    {
+      "id": "mobile.pods",
+      "category": "Mobile",
+      "label": "attention",
+      "explanation": "Installed pods of a project you have not touched for a month. Restore them with `pod install`.",
+      "names": [
+        "Pods"
+      ],
+      "parentMarkers": [
+        "Podfile"
+      ],
+      "projectStaleDays": 30,
+      "title": "Pods folder"
+    },
+    {
+      "id": "mobile.android-images",
+      "category": "Mobile",
+      "label": "attention",
+      "explanation": "Android emulator system images (about a GB or more each). Remove versions you no longer test against in Android Studio's SDK Manager.",
+      "paths": [
+        "~/Library/Android/sdk/system-images/*"
+      ],
+      "title": "Android system images: {name}"
+    },
+    {
+      "id": "mobile.android-avd",
+      "category": "Mobile",
+      "label": "attention",
+      "explanation": "An Android virtual device with its data. Remove emulators you no longer use.",
+      "paths": [
+        "~/.android/avd/*.avd"
+      ],
+      "title": "Android emulator: {name}"
+    },
+    {
+      "id": "mobile.android-ndk",
+      "category": "Mobile",
+      "label": "attention",
+      "explanation": "An installed Android NDK version. Remove versions no project uses any more.",
+      "paths": [
+        "~/Library/Android/sdk/ndk/*"
+      ],
+      "title": "Android NDK {name}"
+    },
+    {
+      "id": "mobile.android-cache",
+      "category": "Mobile",
+      "label": "safe",
+      "explanation": "Android tooling caches. It is rebuilt automatically when needed.",
+      "paths": [
+        "~/.android/cache",
+        "~/.android/build-cache"
+      ],
+      "title": "Android cache"
+    },
+    {
+      "id": "mobile.pub-cache",
+      "category": "Mobile",
+      "label": "safe",
+      "explanation": "Dart and Flutter package cache. Packages are downloaded again when needed.",
+      "paths": [
+        "~/.pub-cache"
+      ],
+      "title": "Dart/Flutter package cache",
+      "command": "dart pub cache clean"
+    },
+    {
+      "id": "mobile.flutter-build",
+      "category": "Mobile",
+      "label": "attention",
+      "explanation": "Build output of a Flutter project you have not touched for a month. It is recreated by the next build.",
+      "names": [
+        "build",
+        ".dart_tool"
+      ],
+      "parentMarkers": [
+        "pubspec.yaml"
+      ],
+      "projectStaleDays": 30,
+      "title": "Flutter build output ({name})"
+    },
+    {
+      "id": "vm.docker",
+      "category": "Containers & VMs",
+      "label": "attention",
+      "explanation": "Docker Desktop's disk image, holding all images, containers and volumes. Deleting it removes every image, container and volume. To free space while keeping what you use, run the cleanup command instead.",
+      "paths": [
+        "~/Library/Containers/com.docker.docker/Data/vms"
+      ],
+      "title": "Docker Desktop data",
+      "trashable": false,
+      "command": "docker system prune -a --volumes"
+    },
+    {
+      "id": "vm.orbstack",
+      "category": "Containers & VMs",
+      "label": "attention",
+      "explanation": "OrbStack's data, holding all images, containers, volumes and Linux machines. Deleting it removes every image, container and volume. To free space while keeping what you use, run the cleanup command instead.",
+      "paths": [
+        "~/Library/Group Containers/HUAQ24HBR6.dev.orbstack/data",
+        "~/.orbstack"
+      ],
+      "title": "OrbStack data",
+      "trashable": false,
+      "command": "docker system prune -a --volumes"
+    },
+    {
+      "id": "vm.colima",
+      "category": "Containers & VMs",
+      "label": "attention",
+      "explanation": "Colima or Lima virtual machine disks, holding all images, containers and volumes. Deleting it removes every image, container and volume. To free space while keeping what you use, run the cleanup command instead.",
+      "paths": [
+        "~/.colima",
+        "~/.lima"
+      ],
+      "title": "{name} virtual machines",
+      "trashable": false,
+      "command": "docker system prune -a --volumes"
+    },
+    {
+      "id": "vm.podman",
+      "category": "Containers & VMs",
+      "label": "attention",
+      "explanation": "Podman machine disks, holding all images, containers and volumes. Deleting it removes every image, container and volume. To free space while keeping what you use, run the cleanup command instead.",
+      "paths": [
+        "~/.local/share/containers"
+      ],
+      "title": "Podman data",
+      "trashable": false,
+      "command": "podman system prune -a --volumes"
+    },
+    {
+      "id": "vm.minikube",
+      "category": "Containers & VMs",
+      "label": "attention",
+      "explanation": "A local Kubernetes cluster and its cached images. Delete the cluster with the command when you no longer need it.",
+      "paths": [
+        "~/.minikube"
+      ],
+      "title": "minikube",
+      "trashable": false,
+      "command": "minikube delete --all --purge"
+    },
+    {
+      "id": "vm.utm",
+      "category": "Containers & VMs",
+      "label": "attention",
+      "explanation": "A UTM virtual machine with its whole disk. Deleting it destroys the machine.",
+      "paths": [
+        "~/Library/Containers/com.utmapp.UTM/Data/Documents/*"
+      ],
+      "title": "UTM machine: {name}"
+    },
+    {
+      "id": "vm.parallels",
+      "category": "Containers & VMs",
+      "label": "attention",
+      "explanation": "A virtual machine with its whole disk. Deleting it destroys the machine.",
+      "paths": [
+        "~/Parallels/*",
+        "~/Virtual Machines.localized/*",
+        "~/.tart/vms/*",
+        "~/VirtualBox VMs/*"
+      ],
+      "title": "Virtual machine: {name}"
+    },
+    {
+      "id": "vm.vagrant",
+      "category": "Containers & VMs",
+      "label": "attention",
+      "explanation": "A downloaded Vagrant base box. It is downloaded again if a project needs it.",
+      "paths": [
+        "~/.vagrant.d/boxes/*"
+      ],
+      "title": "Vagrant box: {name}"
+    },
+    {
+      "id": "brew.cache",
+      "category": "Homebrew",
+      "label": "safe",
+      "explanation": "Homebrew's downloaded installers. They are downloaded again when needed.",
+      "paths": [
+        "~/Library/Caches/Homebrew"
+      ],
+      "title": "Homebrew download cache",
+      "command": "brew cleanup -s"
+    },
+    {
+      "id": "editor.vscode-cache",
+      "category": "Editors & AI tools",
+      "label": "safe",
+      "explanation": "Editor caches (VS Code family). It is rebuilt automatically when needed. Quit the editor first.",
+      "paths": [
+        "~/Library/Application Support/Code*/Cache*",
+        "~/Library/Application Support/Code*/Code Cache",
+        "~/Library/Application Support/Code*/GPUCache",
+        "~/Library/Application Support/Code*/logs",
+        "~/Library/Application Support/Cursor/Cache*",
+        "~/Library/Application Support/Cursor/Code Cache",
+        "~/Library/Application Support/Cursor/logs",
+        "~/Library/Application Support/Windsurf/Cache*",
+        "~/Library/Application Support/VSCodium/Cache*"
+      ],
+      "title": "Editor cache: {name}"
+    },
+    {
+      "id": "editor.vscode-workspaces",
+      "category": "Editors & AI tools",
+      "label": "attention",
+      "explanation": "Per-project editor state such as open files, search history and extension data. Deleting it resets that state for every project.",
+      "paths": [
+        "~/Library/Application Support/Code*/User/workspaceStorage",
+        "~/Library/Application Support/Cursor/User/workspaceStorage"
+      ],
+      "title": "Editor workspace storage"
+    },
+    {
+      "id": "editor.old-ide-versions",
+      "category": "Editors & AI tools",
+      "label": "attention",
+      "explanation": "Settings, plugins and indexes of an older version of the IDE. {newest} sits next to it, and new versions copy settings forward when they first start, so this folder is only needed if you still run the older version.",
+      "paths": [
+        "~/Library/Application Support/JetBrains/*",
+        "~/Library/Caches/JetBrains/*",
+        "~/Library/Logs/JetBrains/*",
+        "~/Library/Application Support/Google/AndroidStudio*",
+        "~/Library/Caches/Google/AndroidStudio*",
+        "~/Library/Logs/Google/AndroidStudio*"
+      ],
+      "title": "Older version: {name}",
+      "olderVersionsOnly": true
+    },
+    {
+      "id": "editor.jetbrains-cache",
+      "category": "Editors & AI tools",
+      "label": "safe",
+      "explanation": "JetBrains IDE caches and indexes. It is rebuilt automatically when needed. The next project open will re-index.",
+      "paths": [
+        "~/Library/Caches/JetBrains/*"
+      ],
+      "title": "JetBrains cache: {name}"
+    },
+    {
+      "id": "editor.jetbrains-logs",
+      "category": "Editors & AI tools",
+      "label": "safe",
+      "explanation": "JetBrains IDE logs.",
+      "paths": [
+        "~/Library/Logs/JetBrains/*"
+      ],
+      "title": "JetBrains logs: {name}"
+    },
+    {
+      "id": "ai.ollama",
+      "category": "Editors & AI tools",
+      "label": "attention",
+      "explanation": "Models downloaded by Ollama. Remove the ones you no longer run; they can be downloaded again.",
+      "paths": [
+        "~/.ollama/models"
+      ],
+      "title": "Ollama models",
+      "trashable": false,
+      "command": "ollama list"
+    },
+    {
+      "id": "ai.huggingface",
+      "category": "Editors & AI tools",
+      "label": "attention",
+      "explanation": "Models and datasets downloaded from Hugging Face. They can be downloaded again, which may take a long time.",
+      "paths": [
+        "~/.cache/huggingface/hub/*",
+        "~/.cache/huggingface/datasets"
+      ],
+      "title": "Hugging Face: {name}"
+    },
+    {
+      "id": "ai.lmstudio",
+      "category": "Editors & AI tools",
+      "label": "attention",
+      "explanation": "Models downloaded by LM Studio. Remove the ones you no longer run; they can be downloaded again.",
+      "paths": [
+        "~/.lmstudio/models/*",
+        "~/.cache/lm-studio/models/*"
+      ],
+      "title": "LM Studio models: {name}"
+    },
+    {
+      "id": "ai.torch",
+      "category": "Editors & AI tools",
+      "label": "attention",
+      "explanation": "Model weights downloaded by PyTorch and related tools. They can be downloaded again.",
+      "paths": [
+        "~/.cache/torch",
+        "~/.cache/whisper"
+      ],
+      "title": "Model cache: {name}"
+    },
+    {
+      "id": "app.electron-cache",
+      "category": "Apps",
+      "label": "safe",
+      "explanation": "An app's web cache. It is rebuilt automatically when needed. Quit the app first.",
+      "paths": [
+        "~/Library/Application Support/*/Cache",
+        "~/Library/Application Support/*/Code Cache",
+        "~/Library/Application Support/*/GPUCache",
+        "~/Library/Application Support/*/Service Worker/CacheStorage",
+        "~/Library/Application Support/*/*/Cache",
+        "~/Library/Application Support/*/*/Code Cache",
+        "~/Library/Application Support/*/*/Service Worker/CacheStorage",
+        "~/Library/Application Support/*/*/*/Cache",
+        "~/Library/Application Support/*/*/*/Code Cache",
+        "~/Library/Application Support/*/*/*/Service Worker/CacheStorage"
+      ],
+      "title": "App web cache"
+    },
+    {
+      "id": "user.trash",
+      "category": "Your files",
+      "label": "attention",
+      "explanation": "Items you already moved to the Trash still take up space until the Trash is emptied.",
+      "paths": [
+        "~/.Trash"
+      ],
+      "title": "Trash",
+      "trashable": false
+    },
+    {
+      "id": "user.ios-backups",
+      "category": "Your files",
+      "label": "attention",
+      "explanation": "A local backup of an iPhone or iPad. Delete it only if the device is backed up elsewhere or you no longer need it.",
+      "paths": [
+        "~/Library/Application Support/MobileSync/Backup/*"
+      ],
+      "title": "Device backup"
+    },
+    {
+      "id": "test.playwright",
+      "category": "Testing tools",
+      "label": "safe",
+      "explanation": "Browsers downloaded by Playwright. Download them again with `npx playwright install` when you next run tests.",
+      "paths": [
+        "~/Library/Caches/ms-playwright",
+        "~/Library/Caches/ms-playwright-go"
+      ],
+      "title": "Playwright browsers"
+    },
+    {
+      "id": "test.cypress",
+      "category": "Testing tools",
+      "label": "safe",
+      "explanation": "Cypress app binaries downloaded per version. They are downloaded again when a project needs them.",
+      "paths": [
+        "~/Library/Caches/Cypress"
+      ],
+      "title": "Cypress binaries",
+      "command": "npx cypress cache prune"
+    },
+    {
+      "id": "test.puppeteer",
+      "category": "Testing tools",
+      "label": "safe",
+      "explanation": "Browsers downloaded by Puppeteer. They are downloaded again when needed.",
+      "paths": [
+        "~/.cache/puppeteer"
+      ],
+      "title": "Puppeteer browsers"
+    },
+    {
+      "id": "sys.xdg-cache",
+      "category": "Caches",
+      "label": "safe",
+      "explanation": "A command-line tool's cache. It is rebuilt automatically when needed.",
+      "paths": [
+        "~/.cache/*"
+      ],
+      "title": "Cache: {name}"
+    },
+    {
+      "id": "sys.user-caches",
+      "category": "Caches",
+      "label": "safe",
+      "explanation": "An app's cache. It is rebuilt automatically when needed. The app may start slower once.",
+      "paths": [
+        "~/Library/Caches/*"
+      ],
+      "exclude": [
+        "com.apple.*",
+        "CloudKit",
+        "FamilyCircle",
+        "GeoServices",
+        "Metadata",
+        "PassKit",
+        "familycircled"
+      ],
+      "runningCheck": true,
+      "title": "Cache: {name}"
+    },
+    {
+      "id": "sys.user-logs",
+      "category": "Logs",
+      "label": "safe",
+      "explanation": "Log files and crash reports. Apps do not need them to run.",
+      "paths": [
+        "~/Library/Logs/*"
+      ],
+      "exclude": [
+        "com.apple.*"
+      ],
+      "title": "Logs: {name}"
+    }
+  ],
+  "vendors": [
+    {
+      "name": "JetBrains",
+      "owners": [
+        "com.jetbrains.",
+        "jetbrains."
+      ],
+      "folders": [
+        "JetBrains"
+      ]
+    },
+    {
+      "name": "Android Studio",
+      "owners": [
+        "com.google.android.studio"
+      ],
+      "folders": [
+        "Google/AndroidStudio*"
+      ]
+    },
+    {
+      "name": "Antigravity",
+      "owners": [
+        "com.google.antigravity"
+      ],
+      "folders": [
+        "Antigravity",
+        "Antigravity IDE"
+      ],
+      "home": [
+        ".antigravity",
+        ".antigravity-ide"
+      ]
+    },
+    {
+      "name": "Visual Studio Code",
+      "owners": [
+        "com.microsoft.VSCode"
+      ],
+      "folders": [
+        "Code",
+        "Code - Insiders"
+      ],
+      "home": [
+        ".vscode",
+        ".vscode-insiders"
+      ]
+    },
+    {
+      "name": "Cursor",
+      "owners": [
+        "com.todesktop.230313mzl4w4u92"
+      ],
+      "folders": [
+        "Cursor"
+      ],
+      "home": [
+        ".cursor"
+      ]
+    },
+    {
+      "name": "Windsurf",
+      "owners": [
+        "com.exafunction.windsurf",
+        "com.codeium.windsurf"
+      ],
+      "folders": [
+        "Windsurf"
+      ],
+      "home": [
+        ".windsurf"
+      ]
+    },
+    {
+      "name": "Sublime Text",
+      "owners": [
+        "com.sublimetext."
+      ],
+      "folders": [
+        "Sublime Text*"
+      ]
+    },
+    {
+      "name": "Microsoft Teams",
+      "owners": [
+        "com.microsoft.teams"
+      ],
+      "folders": [
+        "Teams",
+        "Microsoft Teams*",
+        "Microsoft/Teams*",
+        "Microsoft/MSTeams*"
+      ],
+      "claims": [
+        "com.microsoft.MSTeamsAudioDevice"
+      ]
+    },
+    {
+      "name": "Microsoft Edge",
+      "owners": [
+        "com.microsoft.edgemac"
+      ],
+      "folders": [
+        "Microsoft Edge*"
+      ]
+    },
+    {
+      "name": "Skype",
+      "owners": [
+        "com.skype."
+      ],
+      "folders": [
+        "Skype*",
+        "Microsoft/Skype for Desktop*"
+      ]
+    },
+    {
+      "name": "Docker Desktop",
+      "owners": [
+        "com.docker.",
+        "com.electron.dockerdesktop"
+      ],
+      "folders": [
+        "Docker Desktop"
+      ],
+      "keepsUserData": true,
+      "home": [
+        ".docker"
+      ]
+    },
+    {
+      "name": "VMware Fusion",
+      "owners": [
+        "com.vmware."
+      ],
+      "folders": [
+        "VMware*"
+      ]
+    },
+    {
+      "name": "Parallels Desktop",
+      "owners": [
+        "com.parallels."
+      ],
+      "folders": [
+        "Parallels"
+      ]
+    },
+    {
+      "name": "BlueStacks",
+      "owners": [
+        "com.bluestacks.",
+        "com.now.gg."
+      ],
+      "folders": [
+        "BlueStacks*"
+      ]
+    },
+    {
+      "name": "Unity",
+      "owners": [
+        "com.unity3d."
+      ],
+      "folders": [
+        "Unity",
+        "UnityHub",
+        "Unity Hub",
+        "Unity3D"
+      ],
+      "home": [
+        ".plastic4"
+      ]
+    },
+    {
+      "name": "Epic Games",
+      "owners": [
+        "com.epicgames."
+      ],
+      "folders": [
+        "Epic",
+        "EpicGamesLauncher",
+        "Unreal Engine",
+        "UnrealEngine"
+      ]
+    },
+    {
+      "name": "Blizzard Battle.net",
+      "owners": [
+        "com.blizzard.",
+        "net.battle."
+      ],
+      "folders": [
+        "Blizzard*",
+        "Battle.net"
+      ]
+    },
+    {
+      "name": "Steam",
+      "owners": [
+        "com.valvesoftware."
+      ],
+      "folders": [
+        "Steam"
+      ],
+      "keepsUserData": true
+    },
+    {
+      "name": "Ankama",
+      "owners": [
+        "com.ankama."
+      ],
+      "folders": [
+        "zaap",
+        "Ankama*"
+      ]
+    },
+    {
+      "name": "Magic: The Gathering Arena",
+      "owners": [
+        "com.wizards."
+      ],
+      "folders": [
+        "Wizards Of The Coast"
+      ]
+    },
+    {
+      "name": "Spotify",
+      "owners": [
+        "com.spotify."
+      ],
+      "folders": [
+        "Spotify"
+      ]
+    },
+    {
+      "name": "Zoom",
+      "owners": [
+        "us.zoom."
+      ],
+      "folders": [
+        "zoom.us",
+        "ZoomPhone",
+        "ZoomChat",
+        "ZoomUpdater"
+      ],
+      "home": [
+        ".zoomus"
+      ]
+    },
+    {
+      "name": "Slack",
+      "owners": [
+        "com.tinyspeck."
+      ],
+      "folders": [
+        "Slack"
+      ]
+    },
+    {
+      "name": "Discord",
+      "owners": [
+        "com.hnc.Discord"
+      ],
+      "folders": [
+        "discord"
+      ]
+    },
+    {
+      "name": "Telegram Desktop",
+      "owners": [
+        "com.tdesktop.",
+        "org.telegram.desktop"
+      ],
+      "folders": [
+        "Telegram Desktop"
+      ]
+    },
+    {
+      "name": "WhatsApp",
+      "owners": [
+        "net.whatsapp.",
+        "desktop.WhatsApp"
+      ],
+      "folders": [
+        "WhatsApp"
+      ]
+    },
+    {
+      "name": "Firefox",
+      "owners": [
+        "org.mozilla."
+      ],
+      "folders": [
+        "Firefox",
+        "Mozilla"
+      ],
+      "keepsUserData": true
+    },
+    {
+      "name": "Brave",
+      "owners": [
+        "com.brave."
+      ],
+      "folders": [
+        "BraveSoftware"
+      ],
+      "keepsUserData": true
+    },
+    {
+      "name": "Yandex Browser",
+      "owners": [
+        "ru.yandex.desktop.yandex-browser"
+      ],
+      "folders": [
+        "Yandex"
+      ],
+      "keepsUserData": true
+    },
+    {
+      "name": "Postman",
+      "owners": [
+        "com.postmanlabs."
+      ],
+      "folders": [
+        "Postman"
+      ],
+      "keepsUserData": true
+    },
+    {
+      "name": "Charles",
+      "owners": [
+        "com.xk72."
+      ],
+      "folders": [
+        "Charles"
+      ]
+    },
+    {
+      "name": "Insomnia",
+      "owners": [
+        "com.insomnia."
+      ],
+      "folders": [
+        "Insomnia"
+      ],
+      "keepsUserData": true
+    },
+    {
+      "name": "GitHub Desktop",
+      "owners": [
+        "com.github.GitHubClient"
+      ],
+      "folders": [
+        "GitHub Desktop"
+      ]
+    },
+    {
+      "name": "GitKraken",
+      "owners": [
+        "com.axosoft.gitkraken"
+      ],
+      "folders": [
+        "GitKraken"
+      ],
+      "home": [
+        ".gitkraken"
+      ]
+    },
+    {
+      "name": "Sourcetree",
+      "owners": [
+        "com.torusknot."
+      ],
+      "folders": [
+        "SourceTree"
+      ]
+    },
+    {
+      "name": "Figma",
+      "owners": [
+        "com.figma."
+      ],
+      "folders": [
+        "Figma"
+      ]
+    },
+    {
+      "name": "Notion",
+      "owners": [
+        "notion.id"
+      ],
+      "folders": [
+        "Notion"
+      ],
+      "keepsUserData": true
+    },
+    {
+      "name": "Obsidian",
+      "owners": [
+        "md.obsidian"
+      ],
+      "folders": [
+        "obsidian"
+      ],
+      "keepsUserData": true
+    },
+    {
+      "name": "Anki",
+      "owners": [
+        "net.ankiweb."
+      ],
+      "folders": [
+        "Anki",
+        "Anki2"
+      ],
+      "keepsUserData": true
+    },
+    {
+      "name": "Grammarly",
+      "owners": [
+        "com.grammarly."
+      ],
+      "folders": [
+        "Grammarly"
+      ]
+    },
+    {
+      "name": "Adobe",
+      "owners": [
+        "com.adobe."
+      ],
+      "folders": [
+        "Adobe"
+      ]
+    },
+    {
+      "name": "OBS Studio",
+      "owners": [
+        "com.obsproject."
+      ],
+      "folders": [
+        "obs-studio"
+      ]
+    },
+    {
+      "name": "Tunnelblick",
+      "owners": [
+        "net.tunnelblick."
+      ],
+      "folders": [
+        "Tunnelblick"
+      ]
+    },
+    {
+      "name": "Cloudflare WARP",
+      "owners": [
+        "com.cloudflare."
+      ],
+      "folders": [
+        "Cloudflare"
+      ]
+    },
+    {
+      "name": "React Native Debugger",
+      "owners": [
+        "com.electron.react-native-debugger"
+      ],
+      "folders": [
+        "React Native Debugger"
+      ]
+    },
+    {
+      "name": "LICEcap",
+      "owners": [
+        "com.cockos.LICEcap"
+      ],
+      "folders": [
+        "LICEcap"
+      ]
+    },
+    {
+      "name": "Microsoft AutoUpdate",
+      "owners": [
+        "com.microsoft.Word",
+        "com.microsoft.Excel",
+        "com.microsoft.Powerpoint",
+        "com.microsoft.Outlook",
+        "com.microsoft.onenote",
+        "com.microsoft.OneDrive",
+        "com.microsoft.teams",
+        "com.microsoft.edgemac",
+        "com.microsoft.wdav",
+        "com.microsoft.CompanyPortal",
+        "com.microsoft.rdc",
+        "com.microsoft.SkypeForBusiness",
+        "com.microsoft.visual-studio",
+        "com.microsoft.dlp",
+        "com.microsoft.m365copilot",
+        "com.microsoft.Copilot"
+      ],
+      "claims": [
+        "com.microsoft.autoupdate",
+        "com.microsoft.update.agent",
+        "com.microsoft.errorreporting",
+        "com.microsoft.package.Microsoft_AutoUpdate"
+      ],
+      "folders": [
+        "Microsoft/MAU2.0",
+        "Microsoft AutoUpdate"
+      ]
+    }
+  ],
+  "leftoverIgnore": [
+    "Accessibility",
+    "Address Book Plug-Ins",
+    "AddressBook",
+    "Animoji",
+    "App Store",
+    "AppAnalytics",
+    "Application Support",
+    "Archive Utility",
+    "Assistant",
+    "Audio",
+    "Automator",
+    "Baseband",
+    "Bluetooth",
+    "Books",
+    "ByHost",
+    "Caches",
+    "Calendars",
+    "CallHistoryDB",
+    "CallHistoryTransactions",
+    "CallServices",
+    "CEF",
+    "Chromium",
+    "Clock",
+    "CloudDocs",
+    "CloudKit",
+    "ColorSync",
+    "com.android.Emulator*",
+    "com.github.Electron*",
+    "Compressor",
+    "Console",
+    "Contacts",
+    "Containers",
+    "ControlCenter",
+    "CoreParsec",
+    "CoreSimulator",
+    "CrashReporter",
+    "DefaultCompany",
+    "Developer",
+    "DiagnosticReports",
+    "DifferentialPrivacy",
+    "DiscRecording",
+    "DiskImages",
+    "Dock",
+    "Electron",
+    "FaceTime",
+    "FamilyCircle",
+    "FileProvider",
+    "Final Cut Pro",
+    "Fonts",
+    "Freeform",
+    "GameKit",
+    "GarageBand",
+    "GeoServices",
+    "Group Containers",
+    "group.is.workflow.*",
+    "Home",
+    "Homebrew",
+    "iCloud",
+    "Image Capture",
+    "iMovie",
+    "Input Methods",
+    "Instruments",
+    "Internet Plug-Ins",
+    "is.workflow.*",
+    "iTunes",
+    "Java",
+    "Journal",
+    "Keyboard Layouts",
+    "Keynote",
+    "Knowledge",
+    "Logic",
+    "Logs",
+    "Mail",
+    "Maps",
+    "MobileDevice",
+    "MobileSync",
+    "Motion",
+    "Music",
+    "net.java.*",
+    "News",
+    "Notes",
+    "Numbers",
+    "org.cups.*",
+    "org.gnu.*",
+    "org.llvm.*",
+    "org.python.*",
+    "org.swift.*",
+    "Pages",
+    "PassKit",
+    "Passwords",
+    "Photos",
+    "Podcasts",
+    "PreferencePanes",
+    "Preview",
+    "Printers",
+    "PrivacyPreservingMeasurement",
+    "Python",
+    "Quick Look",
+    "QuickLook",
+    "Reminders",
+    "Safari",
+    "Saved Application State",
+    "Saved Searches",
+    "Screen Savers",
+    "Screen Time",
+    "Screenshot",
+    "Script Editor",
+    "Services",
+    "SharedFileList",
+    "ShipIt",
+    "Shortcuts",
+    "Siri",
+    "SiriTTSService",
+    "SMSMigrator",
+    "Sounds",
+    "Sparkle",
+    "Spelling",
+    "Spotlight",
+    "Squirrel",
+    "Stocks",
+    "Sync",
+    "SyncServices",
+    "Terminal",
+    "Translate",
+    "TV",
+    "Ubiquity",
+    "Voice Memos",
+    "Wallpaper",
+    "Weather",
+    "Wireless Diagnostics",
+    "Xcode"
+  ]
+}

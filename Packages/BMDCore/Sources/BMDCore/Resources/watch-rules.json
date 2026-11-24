@@ -1,0 +1,356 @@
+{
+  "version": 3,
+  "thresholds": {
+    "heavyRank": 10,
+    "heavyCPUPercent": 2,
+    "heavyMemoryMB": 300,
+    "backgroundCPUPercent": 2,
+    "memoryGrowthMinutes": 30,
+    "memoryGrowthMB": 200,
+    "memoryGrowthRatio": 1.5,
+    "respawnsPerHour": 10,
+    "switchesPerSecond": 3000,
+    "switchStormMaxCPUPercent": 5,
+    "rosettaCPUSeconds": 30,
+    "helperProcesses": 15,
+    "helperMemoryMB": 1500,
+    "minimumSessionSeconds": 120,
+    "backgroundMemoryMB": 500,
+    "maxFindings": 10,
+    "topApps": 5
+  },
+  "advice": {
+    "unverifiedHeavy": "This is expected for tools you installed yourself (Homebrew, npm, your own builds). If you do not recognise it, find out what installed it before keeping it.",
+    "backgroundCPU": "Check the app's settings for background activity, sync or indexing you do not need, or quit it when you are not using it.",
+    "memoryGrowth": "Memory that only grows usually means a leak. Restarting the app frees it; if it keeps happening, update the app or report it to its developer.",
+    "respawnLoop": "Something keeps starting this over and over, which usually means it crashes or fails right after launch. Update or reinstall the app it belongs to, or remove its background item in System Settings > General > Login Items & Extensions.",
+    "switchStorm": "The process wakes up constantly even though it does little work, which drains the battery. Check for an update, or quit it when on battery.",
+    "rosetta": "This app is built for Intel and runs through Rosetta translation, which costs speed and battery. Look for an Apple silicon (or Universal) version.",
+    "orphanedLaunchItem": "It points to a program that no longer exists, so it does nothing except being tried at every login. It can be removed: show it in Finder and move it to the Trash.",
+    "unknownLaunchItem": "It starts automatically from an unusual location and is not signed by an identified developer. If you do not know what it is, find out before leaving it in place.",
+    "manyHelpers": "Apps built on web technology start many helper processes. Closing unused tabs, windows or extensions inside the app reduces this.",
+    "memoryPressure": "The Mac ran low on memory during these periods and had to compress or swap, which slows everything down. Quitting the apps listed here when you do not need them helps most.",
+    "thermal": "The Mac was hot enough to slow itself down. The apps listed here were doing the most work at those times.",
+    "unverified": "If you installed or built it yourself, nothing to do. If you do not recognise it, do not keep running it until you know where it came from; removing the app or tool it belongs to removes it too.",
+    "unusualLocation": "Programs normally live in Applications or a package manager's folder. If you opened it on purpose (a freshly downloaded app, an installer), move the app to Applications or finish the install. If you did not, quit it and find out what started it.",
+    "backgroundMemory": "It holds this memory even though you never brought it forward. Quit it when you are not using it, or look in its settings for an option not to keep running in the background.",
+    "hiddenProgram": "Some tools legitimately live in hidden folders, but it is also where things hide. If you recognise the tool, nothing to do. If you do not, stop it and find out what installed it before letting it run again.",
+    "appleLookalike": "A program that uses Apple's naming without Apple's signature deserves a close look. Do not grant it any permissions it asks for; find out what installed it, and remove it if you cannot explain it.",
+    "scriptLaunchItem": "Legitimate apps almost always start a real program, not a script typed into the item, so treat this as suspicious until you know where it came from. If you do not recognise it, stop it and move the file to the Trash (see below), then change the passwords you use in your browser: this is how most Mac password stealers stay on a Mac.",
+    "scriptEngine": "If you set up a scheduled script or a service yourself, this is expected. Otherwise look through the background items for the one that runs it; a script started by the system that you did not set up deserves a close look.",
+    "newLaunchItem": "Apps add these when you install them or turn on an option such as \"open at login\". If it appeared without you installing anything, find out what it is before keeping it."
+  },
+  "knownHelpers": [
+    {
+      "id": "google-updater",
+      "title": "Google Updater",
+      "match": [
+        "GoogleUpdater",
+        "GoogleSoftwareUpdate",
+        "com.google.keystone",
+        "com.google.GoogleUpdater"
+      ],
+      "what": "Keeps Google apps such as Chrome up to date in the background, whether or not they are open.",
+      "advice": "It is needed for automatic Chrome updates. If you turn it off in System Settings > General > Login Items & Extensions, remember to update Chrome yourself."
+    },
+    {
+      "id": "microsoft-autoupdate",
+      "title": "Microsoft AutoUpdate",
+      "match": [
+        "Microsoft AutoUpdate",
+        "com.microsoft.autoupdate",
+        "com.microsoft.update.agent",
+        "TeamsUpdaterDaemon"
+      ],
+      "what": "Checks for and installs updates for Microsoft apps in the background.",
+      "advice": "Keep it if you use Office or Teams. If you have removed those apps, remove Microsoft AutoUpdate too."
+    },
+    {
+      "id": "adobe-services",
+      "title": "Adobe background services",
+      "match": [
+        "Adobe Desktop Service",
+        "AdobeIPCBroker",
+        "CCXProcess",
+        "CCLibrary",
+        "Core Sync",
+        "AdobeCRDaemon",
+        "AGSService",
+        "AGMService",
+        "AdobeGCClient",
+        "com.adobe.acc",
+        "com.adobe.ccxprocess",
+        "com.adobe.agsservice",
+        "ACCFinderSync",
+        "Creative Cloud Helper",
+        "com.adobe.ARMDC"
+      ],
+      "what": "Several Adobe helpers run all the time for licensing, file sync and updates, even when no Adobe app is open.",
+      "advice": "In Creative Cloud > Preferences, turn off launching at login and file syncing if you do not use them. Quit Creative Cloud when you are not working in Adobe apps."
+    },
+    {
+      "id": "zoom-daemon",
+      "title": "Zoom background helper",
+      "match": [
+        "us.zoom.ZoomDaemon",
+        "ZoomUpdater",
+        "us.zoom.updater"
+      ],
+      "what": "Keeps running after Zoom is closed, for updates and faster meeting start.",
+      "advice": "You can turn it off in System Settings > General > Login Items & Extensions; Zoom still works when you open it."
+    },
+    {
+      "id": "squirrel-shipit",
+      "title": "App updater (ShipIt)",
+      "match": [
+        "/ShipIt"
+      ],
+      "what": "The updater built into many Electron apps. It should run briefly and exit.",
+      "advice": "If it stays busy for a long time the update is stuck: quit and reopen the app it belongs to, or reinstall that app."
+    },
+    {
+      "id": "docker-helper",
+      "title": "Docker privileged helper",
+      "match": [
+        "com.docker.vmnetd",
+        "com.docker.socket"
+      ],
+      "what": "A system helper installed by Docker Desktop that stays installed even when Docker is not running.",
+      "advice": "Harmless while you use Docker. If you no longer do, uninstall Docker Desktop from its Troubleshoot menu so the helper is removed as well."
+    },
+    {
+      "id": "cleaner-agents",
+      "title": "Cleaner app agent",
+      "match": [
+        "com.macpaw.CleanMyMac",
+        "HealthMonitor",
+        "MacKeeper",
+        "com.mackeeper"
+      ],
+      "what": "A background agent from a cleaner app that keeps monitoring the Mac and showing notifications.",
+      "advice": "Turn its menu and background monitoring off in the app's settings, or in System Settings > General > Login Items & Extensions, if you only open the app occasionally."
+    },
+    {
+      "id": "java-updater",
+      "title": "Java updater",
+      "match": [
+        "com.oracle.java.Java-Updater",
+        "Java Updater"
+      ],
+      "what": "Periodically checks for Oracle Java updates.",
+      "advice": "If nothing you use needs Oracle Java, uninstall Java; otherwise leave the updater on so Java gets security fixes."
+    },
+    {
+      "id": "blizzard-agent",
+      "title": "Battle.net Update Agent",
+      "match": [
+        "Battle.net/Agent",
+        "Battle.net Update Agent",
+        "Agent.app/Contents/MacOS/Agent"
+      ],
+      "what": "Downloads and updates Blizzard games in the background, sometimes after the launcher is closed.",
+      "advice": "In Battle.net settings, choose to exit the app completely when its window is closed, and turn off background updates if you do not want them."
+    },
+    {
+      "id": "logitech-agents",
+      "title": "Logitech device software",
+      "match": [
+        "LogiMgrDaemon",
+        "logioptionsplus_agent",
+        "Logi Options",
+        "LogiTune",
+        "com.logi.optionsplus"
+      ],
+      "what": "Agents that apply your mouse and keyboard customisations; they are known for sometimes using CPU continuously.",
+      "advice": "Keep them if you rely on custom buttons or gestures. If CPU use stays high, update Logi Options+ or reinstall it."
+    },
+    {
+      "id": "teamviewer-service",
+      "title": "TeamViewer service",
+      "match": [
+        "com.teamviewer.service",
+        "TeamViewer_Service",
+        "TeamViewer_Desktop"
+      ],
+      "what": "Lets this Mac be reached by TeamViewer at any time, even when the app is closed.",
+      "advice": "If you do not need unattended remote access, turn off 'Start TeamViewer with system' in its settings."
+    },
+    {
+      "id": "wondershare-helper",
+      "title": "Wondershare helper",
+      "match": [
+        "Wondershare",
+        "WsHelper",
+        "WSHelper"
+      ],
+      "what": "A helper installed with Wondershare apps that keeps running and shows promotions and update prompts.",
+      "advice": "If you no longer use the app it came with, uninstall that app and remove the helper in System Settings > General > Login Items & Extensions."
+    }
+  ],
+  "checks": {
+    "unverifiedHeavy": "Press SHOW IN FINDER to see where it lives: the folder usually tells you what installed it. In Terminal, `codesign -dv` followed by its path shows who signed it, if anyone. To see what it is allowed to use, open System Settings > Privacy & Security and look for it under Camera, Microphone, Screen & System Audio Recording, Accessibility, Input Monitoring and Full Disk Access.",
+    "unverified": "Press SHOW IN FINDER to see where it lives: the folder usually tells you what installed it. In Terminal, `codesign -dv` followed by its path shows who signed it, if anyone. To see what it is allowed to use, open System Settings > Privacy & Security and look for it under Camera, Microphone, Screen & System Audio Recording, Accessibility, Input Monitoring and Full Disk Access.",
+    "unusualLocation": "Press SHOW IN FINDER and look at the folder and the file's creation date. In Activity Monitor, double-click the process and open its Parent Process to see what started it. To see what it is allowed to use, open System Settings > Privacy & Security and look for it under Camera, Microphone, Screen & System Audio Recording, Accessibility, Input Monitoring and Full Disk Access.",
+    "backgroundCPU": "Open Activity Monitor, CPU tab, and watch it for a minute while you are not using it. Its own window or menu bar icon often says what it is doing (syncing, indexing, updating).",
+    "backgroundMemory": "Open Activity Monitor, Memory tab, and find it in the list. Activity Monitor's figure can be higher than the one here, never lower.",
+    "memoryGrowth": "Note its figure in Activity Monitor's Memory tab, then look again in an hour. Quit and reopen the app: if memory drops and then climbs the same way, it is leaking.",
+    "respawnLoop": "Open the Console app, choose Crash Reports and look for its name. Searching Console's log for the name shows why it keeps exiting.",
+    "switchStorm": "Open Activity Monitor, Energy tab, and look at its Energy Impact while you are not using it.",
+    "rosetta": "Select the app in Finder and choose File > Get Info: Kind reads 'Application (Intel)'.",
+    "orphanedLaunchItem": "Press SHOW IN FINDER: the file is a small text file you can open in TextEdit; its Program entry names the missing file.",
+    "unknownLaunchItem": "Press SHOW IN FINDER and open the file in TextEdit to see what it runs. In Terminal, `codesign -dv` followed by that program's path shows who signed it, if anyone. To see what it is allowed to use, open System Settings > Privacy & Security and look for it under Camera, Microphone, Screen & System Audio Recording, Accessibility, Input Monitoring and Full Disk Access.",
+    "manyHelpers": "In Activity Monitor choose View > All Processes, Hierarchically to see the helpers under the app and which ones are large.",
+    "knownHelper": "System Settings > General > Login Items & Extensions lists it under the apps allowed to run in the background.",
+    "memoryPressure": "Activity Monitor's Memory tab shows the Memory Pressure graph: yellow or red means the Mac is short of memory right now.",
+    "thermal": "Feel the case and listen for fans; Activity Monitor's CPU tab shows what is busy right now.",
+    "hiddenProgram": "Press SHOW IN FINDER (hidden folders appear with Cmd+Shift+Period). The folder's name and the dates of its files usually tell you what put it there. To see what it is allowed to use, open System Settings > Privacy & Security and look for it under Camera, Microphone, Screen & System Audio Recording, Accessibility, Input Monitoring and Full Disk Access.",
+    "appleLookalike": "In Terminal, `codesign -dv` followed by its path shows who really signed it. Genuine Apple components are signed by Apple and live in /System, /usr or /Library/Apple. To see what it is allowed to use, open System Settings > Privacy & Security and look for it under Camera, Microphone, Screen & System Audio Recording, Accessibility, Input Monitoring and Full Disk Access.",
+    "scriptLaunchItem": "Press SHOW IN FINDER to see the settings file, and run the first command below to read the whole script. Search the web for its label. System Settings > General > Login Items & Extensions lists background items by the app that added them.",
+    "scriptEngine": "In Terminal, `launchctl list | grep -v com.apple` lists the background items loaded for you. Their settings files are in ~/Library/LaunchAgents, /Library/LaunchAgents and /Library/LaunchDaemons; look for one whose program is this script engine.",
+    "newLaunchItem": "Press SHOW IN FINDER to see the settings file and run the first command below to see what it starts. System Settings > General > Login Items & Extensions shows which app it belongs to."
+  },
+  "appTips": [
+    {
+      "match": [
+        "Google Chrome",
+        "Brave Browser",
+        "Microsoft Edge",
+        "Chromium",
+        "Arc.app",
+        "Opera"
+      ],
+      "tip": "Every tab and extension is its own process. The browser's own Task Manager (Window > Task Manager in Chrome) shows which ones are costly."
+    },
+    {
+      "match": [
+        "Firefox"
+      ],
+      "tip": "Every tab and extension costs something. Open about:performance (or about:processes) in Firefox to see which ones."
+    },
+    {
+      "match": [
+        "Safari"
+      ],
+      "tip": "Every tab is its own process. Activity Monitor lists them by site name, so you can see which page is costly."
+    },
+    {
+      "match": [
+        "Visual Studio Code",
+        "Cursor.app",
+        "Windsurf",
+        "VSCodium"
+      ],
+      "tip": "Extensions and language servers do most of the work. Run 'Developer: Show Running Extensions' from the command palette to see which ones."
+    },
+    {
+      "match": [
+        "IntelliJ",
+        "PyCharm",
+        "WebStorm",
+        "Android Studio",
+        "GoLand",
+        "CLion",
+        "Rider",
+        "RubyMine",
+        "PhpStorm"
+      ],
+      "tip": "Indexing after opening or changing a project is the usual cause; it settles once the progress bar at the bottom is done."
+    },
+    {
+      "match": [
+        "Xcode"
+      ],
+      "tip": "Builds and indexing are the usual cause. Simulators keep using CPU and memory until you quit them."
+    },
+    {
+      "match": [
+        "Telegram",
+        "WhatsApp",
+        "Signal",
+        "Discord",
+        "Slack",
+        "Microsoft Teams",
+        "Skype"
+      ],
+      "tip": "Chat apps stay connected and animate in the background. Look in the app's settings for power-saving or autoplay options, or quit it when you do not need to be reachable."
+    },
+    {
+      "match": [
+        "Docker",
+        "OrbStack",
+        "com.docker",
+        "colima",
+        "qemu-system",
+        "Virtualization"
+      ],
+      "tip": "A virtual machine uses CPU and memory even when its containers are idle. Stop the containers you do not need, or quit it when you are not using it."
+    },
+    {
+      "match": [
+        "zoom.us",
+        "FaceTime",
+        "Google Meet",
+        "Webex"
+      ],
+      "tip": "Video calls are among the most demanding things a Mac does. Turning off your camera or the gallery view lowers this a lot."
+    },
+    {
+      "match": [
+        "Spotify",
+        "Music.app"
+      ],
+      "tip": "Playback itself is cheap. A visible, animated window (lyrics, video, canvas) costs more than the sound."
+    },
+    {
+      "match": [
+        "/node",
+        "/bun",
+        "/deno"
+      ],
+      "tip": "A development server, watcher or build is running. Check your terminals and editor for ones you forgot about."
+    },
+    {
+      "match": [
+        "/python",
+        "/Python",
+        "/ruby",
+        "/java",
+        "/php"
+      ],
+      "tip": "A script or server started from a terminal or an editor is running. Check for ones you forgot about."
+    },
+    {
+      "match": [
+        "mds_stores",
+        "mdworker",
+        "corespotlightd",
+        "/mds"
+      ],
+      "tip": "Spotlight is indexing files. Normal after large file changes or an update; it settles on its own."
+    },
+    {
+      "match": [
+        "photoanalysisd",
+        "photolibraryd",
+        "mediaanalysisd"
+      ],
+      "tip": "Photos is analysing your library. It does this while the Mac is idle and stops when it is done."
+    },
+    {
+      "match": [
+        "backupd",
+        "Time Machine"
+      ],
+      "tip": "A Time Machine backup is running."
+    },
+    {
+      "match": [
+        "softwareupdated",
+        "mobileassetd",
+        "appstoreagent",
+        "installd"
+      ],
+      "tip": "macOS is downloading or installing an update."
+    }
+  ]
+}
