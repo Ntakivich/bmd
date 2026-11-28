@@ -474,3 +474,24 @@ import Testing
         #expect(loaded.count == 2 && loaded.first.map { now.timeIntervalSince($0.date) < 1.5 * 86_400 } == true)
     }
 }
+
+@Suite struct BatteryReadingTests {
+    @Test func capacityFromBatteryDataOnMacOS27() {
+        // macOS 27 keeps the capacities only inside BatteryData; the top has CycleCount and percentages.
+        let top: [String: Any] = ["CycleCount": 573, "MaxCapacity": 100]
+        let data: [String: Any] = ["DesignCapacity": 5103, "NominalChargeCapacity": 4483, "AppleRawMaxCapacity": 4350]
+        let health = SystemSnapshot.batteryHealth(top: { top[$0] }, data: data)
+        #expect(health.map { Int(($0 * 100).rounded()) } == 88)  // what System Settings shows
+        #expect(SystemSnapshot.batteryNumber("CycleCount", top: { top[$0] }, data: data) == 573)
+    }
+
+    @Test func capacityFromTopOnOlderMacOS() {
+        let top: [String: Any] = ["DesignCapacity": 5000, "AppleRawMaxCapacity": 4000]
+        #expect(SystemSnapshot.batteryHealth(top: { top[$0] }, data: [:]) == 0.8)
+    }
+
+    @Test func unknownWithoutDesignCapacity() {
+        let data: [String: Any] = ["NominalChargeCapacity": 4483, "DesignCapacity": 0]
+        #expect(SystemSnapshot.batteryHealth(top: { _ in nil }, data: data) == nil)
+    }
+}

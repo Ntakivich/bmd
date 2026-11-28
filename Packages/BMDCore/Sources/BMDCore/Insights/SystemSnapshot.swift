@@ -89,13 +89,25 @@ public struct SystemSnapshot: Sendable, Equatable {
         let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
         guard service != 0 else { return }
         defer { IOObjectRelease(service) }
-        func number(_ key: String) -> Int? {
-            (IORegistryEntryCreateCFProperty(service, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? NSNumber)?.intValue
+        func property(_ key: String) -> Any? {
+            IORegistryEntryCreateCFProperty(service, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue()
         }
-        snapshot.batteryCycles = number("CycleCount")
-        if let design = number("DesignCapacity"), design > 0,
-           let full = number("AppleRawMaxCapacity") ?? number("NominalChargeCapacity") {
-            snapshot.batteryHealth = min(Double(full) / Double(design), 1.2)
-        }
+        let data = property("BatteryData") as? [String: Any] ?? [:]
+        snapshot.batteryCycles = batteryNumber("CycleCount", top: property, data: data)
+        snapshot.batteryHealth = batteryHealth(top: property, data: data)
+    }
+
+    /// A battery value from the top of the registry entry or, since macOS 27, from its `BatteryData`.
+    static func batteryNumber(_ key: String, top: (String) -> Any?, data: [String: Any]) -> Int? {
+        ((top(key) ?? data[key]) as? NSNumber)?.intValue
+    }
+
+    /// Full-charge capacity over design capacity. Nominal charge capacity first: it is what
+    /// System Settings shows as Maximum Capacity.
+    static func batteryHealth(top: (String) -> Any?, data: [String: Any]) -> Double? {
+        func value(_ key: String) -> Int? { batteryNumber(key, top: top, data: data) }
+        guard let design = value("DesignCapacity"), design > 0,
+              let full = value("NominalChargeCapacity") ?? value("AppleRawMaxCapacity"), full > 0 else { return nil }
+        return min(Double(full) / Double(design), 1.2)
     }
 }

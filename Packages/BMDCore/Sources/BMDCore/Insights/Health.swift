@@ -650,7 +650,8 @@ public struct HealthEngine: Sendable {
         let drain = drained?.batteryDropPerHour
         if snapshot.hasBattery {
             let condition = snapshot.batteryCondition ?? "Good"
-            if let health = snapshot.batteryHealth, health < 0.8 || condition != "Good" {
+            let fine = ["good", "normal"].contains(condition.lowercased())
+            if let health = snapshot.batteryHealth, health < 0.8 || !fine {
                 add("battery.health", condition.lowercased().contains("check") || condition == "Poor" || health < 0.7 ? .high : .medium,
                     .battery, ["health": "\(Int((health * 100).rounded()))%", "cycles": snapshot.batteryCycles.map(String.init) ?? "?",
                                "condition": condition],

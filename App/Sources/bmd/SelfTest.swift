@@ -105,6 +105,9 @@ enum SelfTest {
                 check(report.hp != nil, "health verdict built: HP \(report.hp.map(String.init) ?? "?"), confidence \(report.confidence.rawValue)")
                 check(!report.areas.isEmpty, "areas scored: " + report.areas.map { "\($0.kind.rawValue) \($0.score.map(String.init) ?? "-")" }.joined(separator: ", "))
                 print("     \(report.advice.count) tips: " + report.advice.prefix(4).map(\.id).joined(separator: ", "))
+                if let battery = report.areas.first(where: { $0.kind == .battery }) {
+                    check(!battery.note.hasPrefix("Capacity unknown"), "battery read: " + battery.note)
+                }
                 check(!model.improve.checkup.isEmpty, "checkup: " + model.improve.checkup.map { "\($0.id)=\(ImproveView.describe($0.status).word.lowercased()) \($0.isSettled ? "" : ImproveView.describe($0.status).note)" }.joined(separator: ", "))
                 check(!model.improve.speech.isEmpty, "the monster says: " + model.improve.speech.joined(separator: " / "))
             } else {
