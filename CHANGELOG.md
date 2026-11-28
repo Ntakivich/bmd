@@ -4,6 +4,8 @@ All notable changes to bmd. Format: [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-11-28
+
 ### Changed
 
 - WATCH: the heat chart is gone, since heat stays nominal nearly all the time on Apple silicon. A line under the charts says when the Mac got warm or hot, and RIGHT NOW still tells as it happens.
@@ -11,6 +13,7 @@ All notable changes to bmd. Format: [Keep a Changelog](https://keepachangelog.co
 ### Fixed
 
 - IMPROVE: memory no longer scores 0 when macOS only warned of low free memory. That warning can last a whole session on a Mac that feels fine; critical shortage still brings the score down.
+- DISK: leftovers of removed apps recognised from the latest Homebrew Cask data.
 
 ## [0.1.0] - 2026-11-28
 
@@ -23,5 +26,6 @@ First public pre-release.
 
 Known limits: Apple silicon and macOS 14 or later only; not notarised, so the first launch needs a confirmation (see docs/INSTALL.md); tested on few Macs so far.
 
-[Unreleased]: https://github.com/Ntakivich/bmd/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Ntakivich/bmd/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/Ntakivich/bmd/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Ntakivich/bmd/releases/tag/v0.1.0
