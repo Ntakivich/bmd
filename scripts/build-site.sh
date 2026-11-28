@@ -54,7 +54,11 @@ find "$OUT" -name '*.html' | while read -r page; do
   # The page's folder, for marking its entry in the menu: "install" for install/index.html.
   SECTION="$(basename "$(dirname "$page")")"
   [ "$(dirname "$page")" = "$OUT" ] && SECTION=""
-  BMD_SECTION="$SECTION" perl -0pi -e '
+  # When the page last changed, from git; today for a page not committed yet.
+  UPDATED_ISO="$(git -C "$ROOT" log -1 --format=%cs -- "site/${page#"$OUT"/}" 2>/dev/null || true)"
+  [ -n "$UPDATED_ISO" ] || UPDATED_ISO="$(date +%Y-%m-%d)"
+  UPDATED="$(printf '%s' "$UPDATED_ISO" | awk -F- '{ split("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec", m, " "); printf "%d %s %s", $3, m[$2 + 0], $1 }')"
+  BMD_SECTION="$SECTION" BMD_UPDATED="$UPDATED" BMD_UPDATED_ISO="$UPDATED_ISO" perl -0pi -e '
     BEGIN {
       for my $name (qw(head header footer logo monster)) {
         open my $file, "<", "$ENV{BMD_PARTS}/$name.html" or die "missing partial $name\n";
@@ -65,16 +69,16 @@ find "$OUT" -name '*.html' | while read -r page; do
     for my $pass (1 .. 2) { s/<!-- \@(HEAD|HEADER|FOOTER|LOGO|MONSTER) -->/$part{$1}/g }
     my $section = $ENV{BMD_SECTION};
     s{(<a href="\@BASE\@/\Q$section\E/")(>[A-Z]+</a>)}{$1 aria-current="page"$2} if length $section;
-    s/\@(SITE|BASE|REPO|VERSION|TAG|DMG_URL|ZIP_URL|DMG_SHA|ZIP_SHA|DMG_SIZE)\@/$ENV{"BMD_$1"}/g;
+    s/\@(SITE|BASE|REPO|VERSION|TAG|DMG_URL|ZIP_URL|DMG_SHA|ZIP_SHA|DMG_SIZE|UPDATED_ISO|UPDATED)\@/$ENV{"BMD_$1"}/g;
   ' "$page"
 done
 if grep -rnE '@[A-Z_]+@|<!-- @' "$OUT" --include='*.html'; then fail "unfilled placeholders above"; fi
 
-# Every page but the 404, newest change from git when known.
+# Every page but the 404, home first, newest change from git when known.
 {
   echo '<?xml version="1.0" encoding="UTF-8"?>'
   echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-  (cd "$SRC" && find . -name index.html ! -path './_*' | sort) | while read -r page; do
+  (echo ./index.html; cd "$SRC" && find . -mindepth 2 -name index.html ! -path './_*' | LC_ALL=C sort) | while read -r page; do
     dir="$(dirname "$page" | sed 's|^\.||')"
     changed="$(git -C "$ROOT" log -1 --format=%cs -- "site/${page#./}" 2>/dev/null || true)"
     printf '  <url><loc>%s%s/</loc>' "$SITE" "$dir"
