@@ -97,7 +97,7 @@
     {
       "id": "memory.pressure",
       "title": "Memory has been tight {percent} of the time",
-      "detail": "When memory runs short macOS compresses it and then swaps to disk, and everything slows down. The largest users at those times: {top}.",
+      "detail": "When free memory runs low macOS compresses it; only when that is not enough does it swap to disk and everything slows down. The largest users at those times: {top}.",
       "steps": [
         "Quit apps you are not using, and close tabs and windows you no longer need.",
         "In Activity Monitor, the Memory tab and its Memory Pressure graph show what holds memory right now."

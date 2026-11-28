@@ -1090,7 +1090,7 @@ private final class ScriptedProbe: ProcessProbe, SystemProbe, SignatureProbe, @u
 
     @Test func heatAndShortMemoryAreSaidAtOnce() throws {
         let hot = try hints().hints(samples(2, key: "/x", load: 0.1) { $0.thermalState = 2; $0.memoryPressure = 2 })
-        #expect(hot.map(\.title) == ["The Mac is hot and slowing itself down", "Memory is getting short"])
+        #expect(hot.map(\.title) == ["The Mac is hot and slowing itself down", "Free memory is low"])
         #expect(try hints().hints([]).isEmpty)
     }
 }

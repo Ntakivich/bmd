@@ -346,19 +346,21 @@ struct ChartGrid: View {
                 GridRow {
                     if let average = data.averageGPU, let peak = data.peakGPU {
                         chart("GPU", levels(average, peak), data.gpu, data.gpuPeak, Theme.danger)
+                        network()
                     } else {
-                        heat(isLow: false)
+                        network(isWide: true).gridCellColumns(2)
                     }
-                    network
                 }
-                if hasBattery || data.averageGPU != nil {
+                if hasBattery {
                     GridRow {
-                        if hasBattery {
-                            chart("BATTERY", data.batteryText, data.battery.map { Double($0 ?? 0) / 100 }, [], Theme.text, isLow: true)
-                        }
-                        if data.averageGPU != nil { heat(isLow: true) }
+                        chart("BATTERY", data.batteryText, data.battery.map { Double($0 ?? 0) / 100 }, [], Theme.text, isLow: true, isWide: true)
+                            .gridCellColumns(2)
                     }
                 }
+            }
+            // Heat is nominal nearly all the time on Apple silicon, so it gets a line only when it rose.
+            if let heat {
+                Text(heat).font(Theme.body(16)).foregroundStyle(Theme.attention).fixedSize(horizontal: false, vertical: true)
             }
             Text(legend).font(Theme.body(16)).foregroundStyle(Theme.dim).fixedSize(horizontal: false, vertical: true)
         }
@@ -372,21 +374,26 @@ struct ChartGrid: View {
 
     /// Scaled to the busiest moment, which is named, but never below 1 MB a second: otherwise a
     /// trickle of background traffic fills the chart and looks like heavy use.
-    private var network: some View {
+    private func network(isWide: Bool = false) -> some View {
         let peak = data.network.max() ?? 0
         let scale = max(peak, 1_048_576)
-        return chart("NETWORK", "\(data.networkText)  peak \(Format.bytes(UInt64(peak)))/s", data.network.map { $0 / scale }, [], Theme.attention)
+        return chart("NETWORK", "\(data.networkText)  peak \(Format.bytes(UInt64(peak)))/s", data.network.map { $0 / scale }, [], Theme.attention, isWide: isWide)
     }
 
-    private func heat(isLow: Bool) -> some View {
-        let worst = data.thermal.max() ?? 0
-        let text = worst >= 2 ? "got hot, slowed down" : worst == 1 ? "warm at times" : "stayed cool"
-        return chart("HEAT", text, data.thermal.map { Double($0) / 3 }, [], Theme.danger, isLow: isLow)
+    /// Each entry of `thermal` is one point of the chart: a minute in a report, a sample in the live view.
+    private var heat: String? {
+        let hot = data.thermal.filter { $0 >= 2 }.count, warm = data.thermal.filter { $0 == 1 }.count
+        guard hot + warm > 0 else { return nil }
+        let share = Format.percent(Double(hot + warm) / Double(data.thermal.count) * 100)
+        return hot > 0 ? "HEAT: the Mac got hot and slowed itself down (warm or hot \(share) of the time)."
+                       : "HEAT: warm \(share) of the time, never hot enough to slow down."
     }
 
-    /// - Parameter isLow: half as high, for what changes slowly.
+    /// - Parameters:
+    ///   - isLow: half as high, for what changes slowly.
+    ///   - isWide: across both columns, so twice the blocks.
     private func chart(
-        _ title: String, _ detail: String, _ values: [Double], _ peaks: [Double], _ color: Color, isLow: Bool = false
+        _ title: String, _ detail: String, _ values: [Double], _ peaks: [Double], _ color: Color, isLow: Bool = false, isWide: Bool = false
     ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
@@ -394,7 +401,7 @@ struct ChartGrid: View {
                 Spacer()
                 Text(detail).font(Theme.body(16)).foregroundStyle(Theme.dim).lineLimit(1).truncationMode(.tail)
             }
-            BlockChart(values: values, peaks: peaks, color: color, rows: isLow ? 5 : 10).frame(height: isLow ? 35 : 72)
+            BlockChart(values: values, peaks: peaks, color: color, rows: isLow ? 5 : 10, columns: isWide ? 83 : 40).frame(height: isLow ? 35 : 72)
         }
         .pixelBox(padding: 10)
         .accessibilityElement(children: .ignore)

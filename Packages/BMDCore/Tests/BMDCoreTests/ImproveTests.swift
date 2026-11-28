@@ -103,7 +103,7 @@ import Testing
     }
 
     private func digest(
-        minutes: Int, pressured: Int = 0, background: [(String, Double)] = [], findings: [WatchFinding] = [], daysAgo: Double = 0,
+        minutes: Int, pressured: Int = 0, critical: Int = 0, background: [(String, Double)] = [], findings: [WatchFinding] = [], daysAgo: Double = 0,
         id: Int64 = 7, battery: [Int?] = [], onBattery: [Bool] = [], running: Bool = false
     ) -> WatchDigest {
         let date = now.addingTimeInterval(-daysAgo * 86_400)
@@ -111,7 +111,8 @@ import Testing
         report.series.battery = battery
         report.series.onBattery = onBattery
         report.series.minutes = Array(0..<minutes)
-        report.series.pressure = Array(repeating: 2, count: pressured) + Array(repeating: 1, count: minutes - pressured)
+        report.series.pressure = Array(repeating: 4, count: critical) + Array(repeating: 2, count: pressured - critical)
+            + Array(repeating: 1, count: minutes - pressured)
         report.series.thermal = Array(repeating: 0, count: minutes)
         report.apps = background.map { name, cpu in
             var app = AppUsage(id: "/Applications/\(name).app", name: name, isApp: true, signing: .identifiedDeveloper(team: "T"))
@@ -157,7 +158,7 @@ import Testing
     @Test func aFewMinutesOfWatchNeverMakeActivityAdviceUrgent() throws {
         let short = try evaluate(snapshot(), scans: [scan()], watches: [digest(minutes: 3, pressured: 3, background: [("Busy", 40)])])
         #expect(short.advice.filter { $0.id.hasPrefix("memory") || $0.id.hasPrefix("cpu") }.allSatisfy { $0.impact <= .medium })
-        let long = try evaluate(snapshot(), scans: [scan()], watches: [digest(minutes: 90, pressured: 60, background: [("Busy", 40)])])
+        let long = try evaluate(snapshot(), scans: [scan()], watches: [digest(minutes: 90, pressured: 60, critical: 10, background: [("Busy", 40)])])
         #expect(long.advice.first { $0.id == "memory.pressure" }?.impact == .high)
         #expect(long.advice.first { $0.id == "cpu.background" }?.impact == .high)
         // With little evidence the activity scores stay near neutral.
@@ -331,7 +332,19 @@ import Testing
 
     @Test func aLittlePressureIsNotCalledNone() throws {
         let note = try evaluate(snapshot(), scans: [scan()], watches: [digest(minutes: 300, pressured: 1)]).areas.first { $0.kind == .memory }?.note
-        #expect(note?.hasPrefix("Under pressure") == true)
+        #expect(note?.hasPrefix("Low on free memory") == true)
+    }
+
+    /// The kernel's warning level can last a whole session on a Mac that feels fine; alone it must not sink the score.
+    @Test func warningAloneKeepsMemoryAboveFailing() throws {
+        let report = try evaluate(snapshot(), scans: [scan()], watches: [digest(minutes: 300, pressured: 300)])
+        let memory = try #require(report.areas.first { $0.kind == .memory })
+        #expect((memory.score ?? 0) >= 55)
+        #expect(memory.note.hasPrefix("Low on free memory 100%"))
+        #expect(report.advice.first { $0.id == "memory.pressure" }?.impact == .medium)
+        let critical = try evaluate(snapshot(), scans: [scan()], watches: [digest(minutes: 300, pressured: 300, critical: 90)])
+        #expect((critical.areas.first { $0.kind == .memory }?.score ?? 100) <= 20)
+        #expect(critical.advice.first { $0.id == "memory.pressure" }?.impact == .high)
     }
 
     @Test func macOSHardAtWorkIsAdvisedAbout() throws {

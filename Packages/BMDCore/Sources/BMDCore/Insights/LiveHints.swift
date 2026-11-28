@@ -41,8 +41,8 @@ public struct LiveHints: Sendable {
                 result.append(LiveHint(tone: .warning, title: "Memory is critically short",
                                        detail: "macOS is swapping to disk and everything slows down. Quit apps you are not using."))
             } else if last.memoryPressure == 2 {
-                result.append(LiveHint(tone: .note, title: "Memory is getting short",
-                                       detail: "macOS is compressing memory. Quitting apps you do not need gives it room."))
+                result.append(LiveHint(tone: .note, title: "Free memory is low",
+                                       detail: "macOS is compressing memory to make room, which is normal on a busy Mac. If things feel slow, quit apps you do not need."))
             }
         }
         return result

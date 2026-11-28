@@ -9,7 +9,7 @@ A small 8-bit Mac utility that finds what can go, watches what is busy, and tell
 | ![DISK: leftovers of removed apps](docs/images/disk.png) | ![WATCH: the live view](docs/images/watch.png) | ![IMPROVE: health and advice](docs/images/improve.png) |
 
 - **DISK** finds caches, developer leftovers, what removed apps left behind, unused apps, duplicates and large old files. Each item says what it is and whether it is safe to delete.
-- **WATCH** samples your Mac while you work. RIGHT NOW says in plain words what keeps it busy at this moment; charts show CPU, GPU, memory, network and heat; the report lists what was heavy or odd: background CPU, memory that only grows, programs that keep restarting, unsigned programs in unusual places, background items that run hidden scripts.
+- **WATCH** samples your Mac while you work. RIGHT NOW says in plain words what keeps it busy at this moment; charts show CPU, GPU, memory, network and battery, with a line when the Mac got warm; the report lists what was heavy or odd: background CPU, memory that only grows, programs that keep restarting, unsigned programs in unusual places, background items that run hidden scripts.
 - **IMPROVE** turns the last scan and the last session into one health score, a to-do list and a settings checkup based on Apple's guides, and shows how the Mac took its hardest session of the week. The monster tells you how it feels.
 
 ## Download

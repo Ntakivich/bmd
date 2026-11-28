@@ -585,9 +585,14 @@ public struct HealthEngine: Sendable {
         // Memory.
         let pressureShare = picture.total { Double($0.pressureWarningMinutes) } / totalMinutes
         let criticalShare = picture.total { Double($0.pressureCriticalMinutes) } / totalMinutes
-        if pressureShare >= 0.02 {
-            // Warning (yellow) means macOS is compressing memory: noticeable, not dramatic. Critical (red) is what hurts.
-            let impact: AdviceImpact = pressureShare >= 0.5 || criticalShare >= 0.05 ? .high : pressureShare >= 0.1 ? .medium : .low
+        // Swap by itself is normal; more of it than half the memory means the Mac is overcommitted.
+        let swapped = snapshot.memoryTotal > 0 && snapshot.swapUsed > snapshot.memoryTotal / 2
+        if pressureShare >= 0.05 || criticalShare >= 0.02 {
+            // The kernel's warning level means free memory ran low and macOS compresses: common on a busy Mac,
+            // and it lingers until well above the threshold, so on its own it is no proof of a slow Mac.
+            // Critical is what hurts; so does warning most of the time with a lot of swap.
+            let impact: AdviceImpact = criticalShare >= 0.05 || (pressureShare >= 0.5 && swapped) ? .high
+                : pressureShare >= 0.25 || criticalShare > 0 ? .medium : .low
             let hogs = Self.averages(picture, of: \.memoryHogs, inputs: inputs) { $0.pressureWarningMinutes > 0 }
                 .sorted { $0.memory > $1.memory }.prefix(3)
             var extra: [String] = []
@@ -713,16 +718,18 @@ public struct HealthEngine: Sendable {
         }
         // Memory: time spent under pressure while watched; without WATCH, only the pressure right now.
         if !watches.isEmpty {
-            // Swap by itself is normal; more of it than half the memory means the Mac is overcommitted.
-            let swapped = snapshot.memoryTotal > 0 && snapshot.swapUsed > snapshot.memoryTotal / 2
             let seconds = max(picture.total(\.activeSeconds), 1)
             let used = picture.total { $0.averageMemory * $0.activeSeconds } / seconds
             let usedPeak = picture.watches.map(\.peakMemory).max() ?? 0
-            let score = shrink(100 - 120 * pressureShare - 500 * criticalShare - (leaks == nil ? 0 : 10)
+            // Warning alone costs at most 40 points; critical minutes are what take the score down.
+            let score = shrink(100 - 40 * (pressureShare - criticalShare) - 300 * criticalShare - (leaks == nil ? 0 : 10)
                                - (swapped ? 10 : 0) - (used >= 0.9 ? 10 : 0))
+            let percent = { (share: Double) in "\(max(Int((share * 100).rounded()), 1))%" }
+            let pressureText = criticalShare > 0 ? "Critically short \(percent(criticalShare)) of the time lately"
+                : "Low on free memory \(percent(pressureShare)) of the time lately\(usedPeak > 0 ? ", \(Format.percent(used * 100)) used" : "")"
             let usedText = usedPeak > 0 ? ", \(Format.percent(used * 100)) used (\(Format.percent(usedPeak * 100)) at most)" : ""
             areas.append(HealthArea(kind: .memory, score: Self.clamp(score),
-                                    note: pressureShare == 0 ? "Never short\(usedText)" : "Under pressure \(max(Int((pressureShare * 100).rounded()), 1))% of the time lately"))
+                                    note: pressureShare == 0 ? "Never short\(usedText)" : pressureText))
         } else {
             let score: Double = snapshot.memoryPressure >= 4 ? 30 : snapshot.memoryPressure >= 2 ? 65 : 90
             areas.append(HealthArea(kind: .memory, score: Self.clamp(score), note: "Right now only; run WATCH for a real picture"))
@@ -825,7 +832,9 @@ public struct HealthEngine: Sendable {
             verdict = "The Mac got hot and slowed itself down for \(minutes(watch.thermalMinutes))."
         } else if watch.pressureWarningMinutes > 0 {
             outcome = .shortOfMemory
-            verdict = "Memory was short for \(minutes(watch.pressureWarningMinutes))\(watch.pressureCriticalMinutes > 0 ? ", critically at times" : "")."
+            verdict = watch.pressureCriticalMinutes > 0
+                ? "Memory was critically short for \(minutes(watch.pressureCriticalMinutes)), low for \(minutes(watch.pressureWarningMinutes)) in all."
+                : "Free memory ran low for \(minutes(watch.pressureWarningMinutes)); macOS compressed to make room."
         } else if watch.warmMinutes > 0 {
             outcome = .warm
             verdict = "The Mac coped: warm for \(minutes(watch.warmMinutes)), never hot enough to slow down."

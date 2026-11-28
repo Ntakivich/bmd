@@ -4,6 +4,14 @@ All notable changes to bmd. Format: [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Changed
+
+- WATCH: the heat chart is gone, since heat stays nominal nearly all the time on Apple silicon. A line under the charts says when the Mac got warm or hot, and RIGHT NOW still tells as it happens.
+
+### Fixed
+
+- IMPROVE: memory no longer scores 0 when macOS only warned of low free memory. That warning can last a whole session on a Mac that feels fine; critical shortage still brings the score down.
+
 ## [0.1.0] - 2026-11-28
 
 First public pre-release.
