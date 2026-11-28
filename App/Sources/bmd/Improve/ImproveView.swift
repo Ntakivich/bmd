@@ -5,15 +5,19 @@ struct ImproveView: View {
     @Bindable var model: ImproveModel
     let perform: (AdviceAction) -> Void
     let refresh: () -> Void
+    /// Read by a small view of its own, so that a sample redraws the banner and not the page.
+    var watch: WatchModel?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             header
             if let report = model.report {
                 freshness(report.data)
+                if let watch { NowBanner(watch: watch, perform: perform) }
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 4) {
                         areas(report)
+                        if let hard = report.hardest { hardest(hard) }
                         tabs.padding(.vertical, 4)
                         switch model.tab {
                         case .todo: todo
@@ -100,7 +104,7 @@ struct ImproveView: View {
                 actions: [.scanDisk], labels: ["SCAN"])
             freshnessBox(
                 title: "WATCH", text: Self.watchText(data),
-                stale: data.watchIsStale, actions: data.watchIsRunning ? [.watch(minutes: 10)] : [.watch(minutes: 10), .watch(minutes: 60)],
+                stale: data.watchIsStale, actions: data.watchIsRunning ? [.showLive] : [.watch(minutes: 10), .watch(minutes: 60)],
                 labels: data.watchIsRunning ? ["LIVE VIEW"] : ["10 MIN", "1 HOUR"])
         }
     }
@@ -115,13 +119,13 @@ struct ImproveView: View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(Theme.display(8)).foregroundStyle(stale ? Theme.attention : Theme.dim)
-                Text(text).font(Theme.body(16)).foregroundStyle(stale ? Theme.attention : Theme.text).lineLimit(1).minimumScaleFactor(0.8)
+                Text(text).font(Theme.body(16)).foregroundStyle(stale ? Theme.attention : Theme.text).lineLimit(1).truncationMode(.tail)
             }
             Spacer(minLength: 2)
             ForEach(Array(zip(actions, labels)), id: \.1) { action, label in
                 Button(label) { perform(action) }
                     .buttonStyle(PixelButtonStyle(kind: stale && label == labels.last ? .primary : .secondary, compact: true))
-                    .accessibilityLabel(action.label)
+                    .accessibilityLabel(action == .showLive ? "Live view" : action.label)
             }
         }
         .frame(maxWidth: title == "SCAN" ? 230 : .infinity)
@@ -147,6 +151,40 @@ struct ImproveView: View {
         .padding(.horizontal, 4)
     }
 
+    /// The most demanding session lately: the load was seen, and this is how the Mac took it.
+    private func hardest(_ hard: HardSession) -> some View {
+        let color = switch hard.outcome {
+        case .coped, .warm: Theme.safe
+        case .shortOfMemory: Theme.attention
+        case .hot: Theme.danger
+        }
+        return VStack(alignment: .leading, spacing: 6) {
+            Button { model.showsHardest.toggle() } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("HARDEST LATELY").font(Theme.display(8)).foregroundStyle(Theme.dim)
+                    Text(hard.verdict).font(Theme.body(16)).foregroundStyle(color)
+                        .lineLimit(model.showsHardest ? nil : 1).fixedSize(horizontal: false, vertical: model.showsHardest)
+                        .multilineTextAlignment(.leading)
+                    Spacer(minLength: 4)
+                    Text(model.showsHardest ? "-" : "+").font(Theme.display(8)).foregroundStyle(Theme.dim)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Hardest session lately: \(hard.verdict)")
+            .accessibilityHint(model.showsHardest ? "Hides details" : "Shows details")
+            if model.showsHardest {
+                Text("\(hard.date.stamp), \(Format.duration(hard.activeSeconds)). \(hard.load) Using a Mac hard is no fault, so this does not change the score.")
+                    .font(Theme.body(16)).foregroundStyle(Theme.dim).fixedSize(horizontal: false, vertical: true)
+                Button("OPEN REPORT") { perform(.openWatchSession(hard.sessionID)) }.buttonStyle(PixelButtonStyle(compact: true))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .pixelBox(fill: Theme.background, padding: 8)
+        .padding(.top, 4)
+        .accessibilityElement(children: .contain)
+    }
+
     // MARK: - Lists
 
     private var tabs: some View {
@@ -170,7 +208,9 @@ struct ImproveView: View {
     @ViewBuilder private var todo: some View {
         ForEach(model.visibleAdvice) { advice in card(advice) }
         if model.visibleAdvice.isEmpty {
-            Text("Nothing to do. Your Mac is in good shape; scan and watch again now and then.")
+            Text(model.hiddenCount > 0 ? "Nothing else to do: the other tips are hidden for now."
+                 : model.hp == nil ? "Nothing to do yet. Scan and watch first, then bmd can tell."
+                 : "Nothing to do. Your Mac is in good shape; scan and watch again now and then.")
                 .font(Theme.body(20)).foregroundStyle(Theme.dim).padding(.top, 24).frame(maxWidth: .infinity)
         }
         Text("This page shows your Mac now: the last scan and the last WATCH session, however short. What only earlier sessions saw moves to EARLIER.")
@@ -248,8 +288,8 @@ struct ImproveView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(!Self.isManual(item.status))
-                .accessibilityLabel("Checked: \(item.entry.title)")
-                .accessibilityValue(item.isSettled ? "done" : "not done")
+                .accessibilityLabel("Looked at: \(item.entry.title)")
+                .accessibilityValue(item.isSettled ? "yes" : "not yet")
                 Button {
                     model.expanded = isOpen ? nil : key
                 } label: {
@@ -375,5 +415,27 @@ extension Date {
         if seconds < 86_400 { return "\(Int(seconds / 3600)) h ago" }
         let days = Int(seconds / 86_400)
         return days == 1 ? "yesterday" : "\(days) days ago"
+    }
+}
+
+/// While WATCH runs, what it sees right now: the advice above changes only once a minute.
+private struct NowBanner: View {
+    let watch: WatchModel
+    let perform: (AdviceAction) -> Void
+
+    var body: some View {
+        if let hint = watch.hints.first {
+            HStack(alignment: .top, spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("RIGHT NOW").font(Theme.display(8)).foregroundStyle(Theme.dim)
+                    Text(hint.title).font(Theme.body(18)).foregroundStyle(hint.tone == .warning ? Theme.attention : Theme.text)
+                    Text(hint.detail).font(Theme.body(16)).foregroundStyle(Theme.dim).lineLimit(2)
+                }
+                Spacer(minLength: 4)
+                Button("LIVE VIEW") { perform(.showLive) }.buttonStyle(PixelButtonStyle(compact: true))
+            }
+            .pixelBox(fill: Theme.background, border: hint.tone == .warning ? Theme.attention : Theme.line, padding: 8)
+            .accessibilityElement(children: .contain)
+        }
     }
 }

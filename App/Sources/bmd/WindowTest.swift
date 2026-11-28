@@ -68,6 +68,43 @@ enum WindowTest {
                         }
                     }
                 }
+                // A finger on the trackpad, scrolling up and down, `BMD_SCROLL` steps a second.
+                if let rate = Double(ProcessInfo.processInfo.environment["BMD_SCROLL"] ?? ""), rate > 0 {
+                    Task { @MainActor in
+                        func scrollers(_ view: NSView?) -> [NSScrollView] {
+                            guard let view else { return [] }
+                            return ((view as? NSScrollView).map { [$0] } ?? []) + view.subviews.flatMap { scrollers($0) }
+                        }
+                        var target: NSScrollView?
+                        var down = true, last = CGFloat.nan, still = 0
+                        for step in 0... {
+                            guard let window = AppDelegate.mainWindow else { return }
+                            // Looked up now and then only: the search itself costs something.
+                            if step % max(Int(rate * 5), 1) == 0 { target = scrollers(window.contentView).max { $0.frame.height < $1.frame.height } }
+                            if let target,
+                               let raw = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: down ? -9 : 9, wheel2: 0, wheel3: 0) {
+                                // Turns round at either end, so that a short page is scrolled as much as a long one.
+                                let here = target.contentView.bounds.origin.y
+                                still = here == last ? still + 1 : 0
+                                last = here
+                                if still >= 4 { (down, still) = (!down, 0) }
+                                raw.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+                                if let event = NSEvent(cgEvent: raw) { target.scrollWheel(with: event) }
+                                if step % max(Int(rate * 5), 1) == 0 { log("scrolled to \(target.contentView.bounds.origin.y) of \(target.documentView?.frame.height ?? 0)") }
+                            }
+                            try? await Task.sleep(for: .seconds(1 / rate))
+                        }
+                    }
+                }
+                // Percent depends on which core it ran on and how fast that one was; instructions do not.
+                func instructions() -> UInt64 {
+                    var usage = rusage_info_v4()
+                    _ = withUnsafeMutablePointer(to: &usage) {
+                        $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(getpid(), RUSAGE_INFO_V4, $0) }
+                    }
+                    return usage.ri_instructions
+                }
+                var lastInstructions = instructions()
                 var last = rusage()
                 getrusage(RUSAGE_SELF, &last)
                 func seconds(_ time: timeval) -> Double { Double(time.tv_sec) + Double(time.tv_usec) / 1_000_000 }
@@ -77,11 +114,15 @@ enum WindowTest {
                     getrusage(RUSAGE_SELF, &now)
                     let user = (seconds(now.ru_utime) - seconds(last.ru_utime)) * 10, system = (seconds(now.ru_stime) - seconds(last.ru_stime)) * 10
                     last = now
+                    let count = instructions()
+                    let millions = Double(count &- lastInstructions) / 10_000_000
+                    lastInstructions = count
                     let shown = AppDelegate.mainWindow?.occlusionState.contains(.visible) == true
                     let inside = AppDelegate.mainWindow.map { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? false
-                    log(String(format: "%3d s: user %.1f%% system %.1f%% visible=%@ active=%@ key=%@ events=%d mouse inside=%@", cycle * 10 + 6, user, system,
+                    log(String(format: "%3d s: user %.1f%% system %.1f%% minstr/s %.0f visible=%@ active=%@ key=%@ events=%d mouse inside=%@", cycle * 10 + 6, user, system, millions,
                                "\(shown)", "\(NSApp.isActive)", "\(AppDelegate.mainWindow?.isKeyWindow == true)", events.count, "\(inside)"))
                     events.count = 0
+                    for hint in model.watch.hints { log("     now: \(hint.title)") }
                 }
                 exit(0)
             }

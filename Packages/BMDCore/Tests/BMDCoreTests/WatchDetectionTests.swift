@@ -81,6 +81,82 @@ import Testing
         #expect(report.findings.first?.kind == .scriptLaunchItem)
     }
 
+    @Test func hiddenScriptsAndBorrowedCompanyNamesAreFlagged() throws {
+        let updater = "/Users/me/Library/Application Support/Google/GoogleUpdater/GoogleUpdater"
+        let fake = "/Users/me/Library/Application Support/Google/update"
+        let items = [
+            // The shape of a common Mac stealer: a shell started at boot, given a hidden file.
+            item("com.finder.helper", program: "/bin/bash", arguments: ["/Users/me/.agent"], folder: "/Library/LaunchDaemons"),
+            item("com.home.helper", program: "/bin/zsh", arguments: ["~/.helper"]),
+            item("com.tmp.helper", program: "/bin/sh", arguments: ["/private/tmp/update"]),
+            item("com.google.keystone.agent", program: updater),
+            item("com.google.update", program: fake),
+            item("com.microsoft.update", program: "/usr/bin/osascript", arguments: ["/Users/me/Library/x.scpt"]),
+            // A person's own script, a tool's, and a vendor's program that cannot be read: nothing to say.
+            item("me.backup", program: "/bin/sh", arguments: ["/Users/me/Scripts/backup.sh"]),
+            item("me.node", program: "/bin/sh", arguments: ["/Users/me/.nvm/nvm.sh"]),
+            item("com.adobe.agent", program: "/Library/Application Support/Adobe/agent"),
+        ]
+        let report = try report(launchItems: items, signing: [updater: .identifiedDeveloper(team: "EQHXZ8M8AV"), fake: .adHoc]) { _ in
+            [self.proc(1, "/Applications/Front.app/Contents/MacOS/Front")]
+        }
+        let byLabel = Dictionary(uniqueKeysWithValues: report.findings.compactMap { finding -> (String, WatchFinding)? in
+            guard finding.subject.hasSuffix(".plist") else { return nil }
+            return (((finding.subject as NSString).lastPathComponent as NSString).deletingPathExtension, finding)
+        })
+        for label in ["com.finder.helper", "com.home.helper", "com.tmp.helper"] {
+            #expect(byLabel[label]?.kind == .scriptLaunchItem && byLabel[label]?.severity == .attention, "\(label)")
+        }
+        #expect(byLabel["com.home.helper"]?.evidence.contains("/Users/me/.helper") == true)
+        #expect(byLabel["com.google.update"]?.kind == .vendorLookalike && byLabel["com.google.update"]?.title.contains("Google") == true)
+        #expect(byLabel["com.microsoft.update"]?.kind == .vendorLookalike)
+        #expect(byLabel["com.google.update"]?.commands.first?.command.hasPrefix("plutil -p") == true)
+        for label in ["com.google.keystone.agent", "me.backup", "me.node", "com.adobe.agent"] {
+            #expect(byLabel[label].map { $0.severity == .attention } != true, "\(label)")
+        }
+        #expect(HealthEngine.isSuspicious(try #require(byLabel["com.google.update"])))
+    }
+
+    @Test func scriptsHiddenElsewhereAndAgentsInTheLibraryAreFlaggedButOwnScriptsAreNot() throws {
+        let agent = "/Users/me/Library/Application Support/FooUpdater/updater"
+        let items = [
+            item("com.tmp.folders", program: "/bin/sh", arguments: ["/private/var/folders/xy/abc/T/run.sh"]),
+            item("com.env.python", program: "/usr/bin/env", arguments: ["python3.12", "-c", "import os"]),
+            item("com.foo.updater", program: agent),
+            item("me.config", program: "/bin/zsh", arguments: ["/Users/me/.config/sync/run.sh"]),
+            item("me.project", program: "/bin/zsh", arguments: ["/Users/me/Projects/app/.scripts/backup.sh"]),
+        ]
+        let report = try report(launchItems: items, signing: [agent: .adHoc]) { _ in [self.proc(1, "/Applications/Front.app/Contents/MacOS/Front")] }
+        let byLabel = Dictionary(uniqueKeysWithValues: report.findings.compactMap { finding -> (String, WatchFinding.Kind)? in
+            guard finding.subject.hasSuffix(".plist") else { return nil }
+            return (((finding.subject as NSString).lastPathComponent as NSString).deletingPathExtension, finding.kind)
+        })
+        #expect(byLabel["com.tmp.folders"] == .scriptLaunchItem)
+        #expect(byLabel["com.env.python"] == .scriptLaunchItem)
+        #expect(byLabel["com.foo.updater"] == .unknownLaunchItem)
+        #expect(byLabel["me.config"] == nil && byLabel["me.project"] == nil)
+    }
+
+    @Test func aProgramBmdCannotSeeIsNotGone() throws {
+        let folder = NSTemporaryDirectory() + "bmd-gone-\(UUID().uuidString)"
+        defer { chmod(folder, 0o700); try? FileManager.default.removeItem(atPath: folder) }
+        try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: folder + "/tool", contents: Data())
+        chmod(folder, 0)
+        #expect(!LaunchItems.isGone(folder + "/tool"))
+        #expect(LaunchItems.isGone(NSTemporaryDirectory() + "bmd-nothing-\(UUID().uuidString)"))
+        #expect(!LaunchItems.isGone("/Volumes/bmd-not-connected-\(UUID().uuidString)/App.app"))
+    }
+
+    @Test func aProgramNamedLikeAPartOfMacOSIsNotTakenForIt() throws {
+        let real = "/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder"
+        let fake = "/Users/me/Library/Application Support/Helper/Finder"
+        let report = try report(signing: [real: .apple, fake: .adHoc]) { _ in
+            [self.proc(1, "/Applications/Front.app/Contents/MacOS/Front"), self.proc(2, real), self.proc(3, fake, cpu: 0)]
+        }
+        #expect(report.findings.map(\.kind) == [.appleLookalike] && report.findings.first?.path == fake)
+    }
+
     @Test func scriptEnginesStartedByLaunchdAreFlaggedEvenThoughAppleSignedThem() throws {
         let signing: [String: SigningStatus] = ["/usr/bin/osascript": .apple, "/bin/zsh": .apple]
         let report = try report(signing: signing) { _ in

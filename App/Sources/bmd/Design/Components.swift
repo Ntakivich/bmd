@@ -37,7 +37,8 @@ struct PixelButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         let depth: CGFloat = configuration.isPressed ? 0 : Theme.unit * 2
-        let color = isEnabled ? tint : Theme.line
+        // Disabled is drawn dim, not in the line colour, which is nearly invisible on the panels.
+        let color = isEnabled ? tint : Theme.dim.opacity(0.7)
         configuration.label
             .font(Theme.display(8))
             .foregroundStyle(kind == .primary && isEnabled ? Theme.background : color)
@@ -149,12 +150,15 @@ struct BlockBar: View {
 struct BlockChart: View {
     /// Values in 0...1.
     var values: [Double]
+    /// The highest moment behind each value, drawn dimmer on top of it.
+    var peaks: [Double] = []
     var color: Color
-    var rows = 8
-    /// Columns shown; longer series are averaged down to this many.
+    /// Ten, so that a row is ten percent.
+    var rows = 10
+    /// Columns shown; longer series are folded down to this many.
     var columns = 40
 
-    private var buckets: [Double] {
+    private func buckets(_ values: [Double], fold: (ArraySlice<Double>) -> Double) -> [Double] {
         guard !values.isEmpty else { return [] }
         // A short series is stretched across the full width instead of huddling on the left.
         guard values.count > columns else {
@@ -163,29 +167,37 @@ struct BlockChart: View {
         return (0..<columns).map { column in
             let start = column * values.count / columns
             let end = max(start + 1, (column + 1) * values.count / columns)
-            // Peaks matter more than averages when hunting for trouble.
-            return values[start..<min(end, values.count)].max() ?? 0
+            return fold(values[start..<min(end, values.count)])
         }
+    }
+
+    private func height(_ value: Double) -> Int {
+        let value = max(0, min(1, value))
+        return max(value > 0 ? 1 : 0, Int((value * Double(rows)).rounded()))
     }
 
     var body: some View {
         Canvas { context, size in
-            let data = buckets
+            // Without peaks of their own, the highest value stands for its column: when hunting
+            // for trouble it matters more than the average.
+            let data = buckets(values) { peaks.isEmpty ? $0.max() ?? 0 : $0.reduce(0, +) / Double($0.count) }
+            let tops = buckets(peaks) { $0.max() ?? 0 }
             let gap: CGFloat = Theme.unit
             let cell = min((size.width - gap * CGFloat(columns - 1)) / CGFloat(columns), (size.height - gap * CGFloat(rows - 1)) / CGFloat(rows))
-            // Two fills, not one per block: there are hundreds.
-            var on = Path(), off = Path()
+            // A fill for each shade, not one per block: there are hundreds.
+            var on = Path(), half = Path(), off = Path()
             for column in 0..<columns {
-                let value = column < data.count ? max(0, min(1, data[column])) : 0
-                let lit = column < data.count ? max(value > 0 ? 1 : 0, Int((value * Double(rows)).rounded())) : 0
+                let lit = column < data.count ? height(data[column]) : 0
+                let top = column < tops.count ? height(tops[column]) : 0
                 for row in 0..<rows {
                     let rect = CGRect(
                         x: CGFloat(column) * (cell + gap), y: size.height - CGFloat(row + 1) * cell - CGFloat(row) * gap,
                         width: cell, height: cell)
-                    if row < lit { on.addRect(rect) } else { off.addRect(rect) }
+                    if row < lit { on.addRect(rect) } else if row < top { half.addRect(rect) } else { off.addRect(rect) }
                 }
             }
             context.fill(off, with: .color(Theme.line.opacity(0.5)))
+            context.fill(half, with: .color(color.opacity(0.45)))
             context.fill(on, with: .color(color))
         }
         .accessibilityHidden(true)

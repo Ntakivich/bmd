@@ -7,6 +7,8 @@ build/
 .claude/
 *.p12
 *.keychain-db
+.swiftpm/
+*.pem
 
 # Internal notes, kept out of the repository
 docs/SPEC.md

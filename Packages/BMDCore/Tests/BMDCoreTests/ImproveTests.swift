@@ -295,6 +295,71 @@ import Testing
         #expect(digest(minutes: 10, battery: Array(repeating: 50, count: 10), onBattery: Array(repeating: true, count: 10)).batteryDropPerHour == nil)
     }
 
+    @Test func aHardSessionIsShownWithHowTheMacTookItWithoutCostingPoints() throws {
+        func game(thermal: [Int], cpu: Double = 0.21, daysAgo: Double = 0.2) -> WatchDigest {
+            var digest = digest(minutes: 55, daysAgo: daysAgo, id: 5)
+            digest.averageCPU = cpu
+            digest.peakCPU = 0.69
+            digest.averageGPU = 0.74
+            digest.peakGPU = 0.99
+            digest.averageMemory = 0.59
+            digest.peakMemory = 0.68
+            digest.topApp = "Game"
+            digest.topAppShare = 0.71
+            digest.warmMinutes = thermal.filter { $0 == 1 }.count
+            digest.thermalMinutes = thermal.filter { $0 >= 2 }.count
+            return digest
+        }
+        // An idle session came after it: the verdict is about now, but the game is not forgotten.
+        let report = try evaluate(snapshot(), scans: [scan()], watches: [game(thermal: []), digest(minutes: 12, id: 6)])
+        let hard = try #require(report.hardest)
+        #expect(hard.sessionID == 5 && hard.outcome == .coped && hard.verdict.contains("coped"))
+        #expect(hard.load.contains("Mostly Game (71%") && hard.load.contains("GPU 74%") && hard.load.contains("69% at most"))
+        #expect(report.hp == (try evaluate(snapshot(), scans: [scan()], watches: [digest(minutes: 12, id: 6)])).hp)
+
+        #expect(try evaluate(snapshot(), watches: [game(thermal: [1, 1])]).hardest?.outcome == .warm)
+        let hot = try #require(try evaluate(snapshot(), watches: [game(thermal: [1, 2, 2])]).hardest)
+        #expect(hot.outcome == .hot && hot.verdict.contains("2 minutes"))
+        // Nothing demanding, or too long ago: nothing to tell.
+        #expect(try evaluate(snapshot(), watches: [digest(minutes: 30)]).hardest == nil)
+        #expect(try evaluate(snapshot(), watches: [game(thermal: [], daysAgo: 9)]).hardest == nil)
+        // The notes next to the scores say what was seen, not only that nothing went wrong.
+        let areas = try evaluate(snapshot(), scans: [scan()], watches: [game(thermal: [])]).areas
+        #expect(areas.first { $0.kind == .cpu }?.note.contains("69% at most") == true)
+        #expect(areas.first { $0.kind == .memory }?.note.contains("68% at most") == true)
+    }
+
+    @Test func aLittlePressureIsNotCalledNone() throws {
+        let note = try evaluate(snapshot(), scans: [scan()], watches: [digest(minutes: 300, pressured: 1)]).areas.first { $0.kind == .memory }?.note
+        #expect(note?.hasPrefix("Under pressure") == true)
+    }
+
+    @Test func macOSHardAtWorkIsAdvisedAbout() throws {
+        var watch = digest(minutes: 4)
+        watch.systemBusy = [.init(name: "mediaanalysisd", cpu: 210, why: "macOS is analysing photos.")]
+        let advice = try #require(try evaluate(snapshot(), scans: [scan()], watches: [watch]).advice.first { $0.id == "cpu.system" })
+        #expect(advice.title == "macOS was busy: mediaanalysisd (2.1 cores)" && advice.steps == ["macOS is analysing photos."])
+        #expect(advice.impact == .medium && advice.actions.contains(.openWatchSession(7)))
+    }
+
+    @Test func aMacAtItsLimitLosesPointsEvenWithoutBackgroundWork() throws {
+        func score(_ kind: HealthArea.Kind, _ change: (inout WatchDigest) -> Void, swap: UInt64 = 0) throws -> Int {
+            var watch = digest(minutes: 30)
+            change(&watch)
+            var machine = snapshot()
+            machine.swapUsed = swap
+            return try #require(try evaluate(machine, scans: [scan()], watches: [watch]).areas.first { $0.kind == kind }?.score)
+        }
+        #expect(try score(.cpu, { _ in }) == 100)
+        #expect(try score(.cpu, { $0.saturatedMinutes = 15 }) == 70)
+        #expect(try score(.cpu, { $0.warmMinutes = 30 }) == 85)
+        #expect(try score(.memory, { _ in }) == 100)
+        #expect(try score(.memory, { $0.averageMemory = 0.93 }) == 90)
+        #expect(try score(.memory, { _ in }, swap: 10 << 30) == 90)
+        // A little swap is how macOS works.
+        #expect(try score(.memory, { _ in }, swap: 2 << 30) == 100)
+    }
+
     @Test func freshnessOfTheEvidenceIsReported() throws {
         let fresh = try evaluate(snapshot(), scans: [scan(daysAgo: 1)], watches: [digest(minutes: 10)])
         #expect(!fresh.data.scanIsStale && !fresh.data.watchIsStale && fresh.data.lastWatchMinutes == 10 && fresh.confidence == .high)

@@ -3,6 +3,7 @@
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
 "$ROOT/build/bmd.app/Contents/MacOS/bmd" --icon "$WORK/icon-1024.png" >/dev/null
 SET="$WORK/AppIcon.iconset"
 mkdir "$SET"
@@ -13,5 +14,4 @@ for size in 16 32 128 256 512; do
 done
 iconutil -c icns "$SET" -o "$ROOT/App/Resources/AppIcon.icns"
 cp "$WORK/icon-1024.png" "$ROOT/App/Resources/AppIcon-1024.png"
-rm -rf "$WORK"
 echo "wrote $ROOT/App/Resources/AppIcon.icns"

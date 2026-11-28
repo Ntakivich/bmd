@@ -53,7 +53,10 @@ struct DiskView: View {
                             HStack(spacing: 6) {
                                 Button("SHOW bmd") { model.fullDisk.showAppInFinder() }.buttonStyle(PixelButtonStyle(compact: true))
                                     .accessibilityLabel("Show bmd in Finder, to drag it into the list")
+                                // Reopening would end the running session half way.
                                 Button("REOPEN bmd") { model.fullDisk.reopen() }.buttonStyle(PixelButtonStyle(compact: true))
+                                    .disabled(model.isWatching())
+                                    .help(model.isWatching() ? "Stop WATCH first: reopening would end the session." : "")
                             }
                         }
                     }
@@ -96,12 +99,23 @@ struct DiskView: View {
     var checksLive = true
 
     private var fullDiskText: String? {
-        if model.fullDisk.state == .on { return nil }
+        let result = model.fullDisk.result
+        if model.fullDisk.state == .on {
+            return "Checked: bmd could open \(result.opened == result.tried ? "all \(result.tried)" : "\(result.opened) of the \(result.tried)") protected places it tried."
+        }
         if model.grantedPath == nil { return "One switch instead of a dozen questions during the first scan." }
         if model.fullDisk.belongsToOlderBuild {
             return "It is on for an earlier build of bmd, and macOS treats this one as a different app. In the list select bmd, remove it with the minus button, add it again (drag it in from Finder), then reopen bmd."
         }
-        return "In the list, switch on bmd (not there? drag it in from Finder). macOS applies it when bmd starts, so reopen bmd afterwards."
+        let how = "In Privacy & Security > Full Disk Access switch on bmd (not in the list? press + and pick it; SHOW bmd shows where it is), then reopen bmd."
+        switch model.fullDisk.state {
+        case .partial:
+            return "bmd could open only \(result.opened) of the \(result.tried) protected places it tried: macOS lets it into some folders, not the whole disk. To give it everything, turn Full Disk Access off and on again for bmd and choose the whole disk, then reopen bmd."
+        case .unknown:
+            return "bmd cannot tell whether it is on: none of the places it checks exist on this Mac. If you switched it on, scan; otherwise: " + how
+        default:
+            return how
+        }
     }
 
     private func step<Trailing: View>(
@@ -186,7 +200,7 @@ struct DiskView: View {
             HStack(spacing: 8) {
                 Text("of \(model.scannedBytes.sizeText) scanned in \(model.displayPath(model.grantedPath ?? ""))"
                     + (model.skippedCount > 0 ? "  ·  \(model.skippedCount) locations skipped (protected by macOS)" : ""))
-                    .font(Theme.body(18)).foregroundStyle(Theme.dim).lineLimit(1).minimumScaleFactor(0.8)
+                    .font(Theme.body(18)).foregroundStyle(Theme.dim).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
                 Button("ACCESS") { model.showSetup() }.buttonStyle(PixelButtonStyle(compact: true))
                     .accessibilityLabel("Change what bmd may read, and the kind of scan")
@@ -393,10 +407,7 @@ struct DiskView: View {
                             Button("COPY COMMAND") { model.copy(command) }.buttonStyle(PixelButtonStyle(compact: true))
                         }
                         if finding.trashable {
-                            Button("TRASH") {
-                                model.selected = [finding.path]
-                                model.isConfirmingTrash = true
-                            }
+                            Button("TRASH") { model.confirmTrash([finding]) }
                             .buttonStyle(PixelButtonStyle(kind: .danger, compact: true))
                         }
                     }
@@ -412,19 +423,20 @@ struct DiskView: View {
             Text("\(model.selectedFindings.count) SELECTED  \(model.selectedBytes.sizeText)")
                 .font(Theme.display(8)).foregroundStyle(Theme.dim)
             Spacer()
-            Button("TRASH SELECTED") { model.isConfirmingTrash = true }
+            Button("TRASH SELECTED") { model.confirmTrash() }
                 .buttonStyle(PixelButtonStyle(kind: .primary))
                 .disabled(model.selectedFindings.isEmpty)
         }
     }
 
     private var confirmation: some View {
-        let items = model.selectedFindings
+        let items = model.findingsToTrash
+        let bytes = items.reduce(0) { $0 + $1.size }
         return ZStack {
             Theme.background.opacity(0.85).ignoresSafeArea()
             VStack(alignment: .leading, spacing: 14) {
                 Text("MOVE TO TRASH?").font(Theme.display(16))
-                Text("\(items.count) item\(items.count == 1 ? "" : "s"), \(model.selectedBytes.sizeText). They go to the Trash, so you can put them back until you empty it.")
+                Text("\(items.count) item\(items.count == 1 ? "" : "s"), \(bytes.sizeText). They go to the Trash, so you can put them back until you empty it.")
                     .font(Theme.body(20)).foregroundStyle(Theme.dim).fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(items.prefix(6)) { finding in
@@ -435,7 +447,7 @@ struct DiskView: View {
                 }
                 HStack(spacing: 12) {
                     Spacer()
-                    Button("CANCEL") { model.isConfirmingTrash = false }
+                    Button("CANCEL") { model.cancelTrash() }
                         .buttonStyle(PixelButtonStyle())
                         .keyboardShortcut(.cancelAction)
                     Button("MOVE TO TRASH") { model.trash(items) }

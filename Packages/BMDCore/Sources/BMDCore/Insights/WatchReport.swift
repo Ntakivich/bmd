@@ -31,6 +31,10 @@ public struct AppUsage: Sendable, Identifiable, Equatable {
     public var processesMax = 0
     /// Share of the session during which this app was in front, 0...1.
     public var frontShare: Double = 0
+    /// Percent of one core, averaged over the minutes it ran without being in front.
+    public var backgroundCPU: Double = 0
+    /// Minutes it ran without being in front.
+    public var backgroundMinutes = 0
     public var contextSwitchesPerSecond: Double = 0
     /// bmd's own estimate from CPU time and context switches; share of the total, 0...1.
     public var energyShare: Double = 0
@@ -65,7 +69,7 @@ public struct WatchFinding: Sendable, Identifiable, Equatable {
         case backgroundCPU, backgroundMemory, memoryGrowth
         case respawnLoop, switchStorm, rosetta, orphanedLaunchItem, unknownLaunchItem, knownHelper, manyHelpers
         case memoryPressure, thermal
-        case scriptLaunchItem, scriptEngine, newLaunchItem
+        case scriptLaunchItem, scriptEngine, newLaunchItem, vendorLookalike, systemBusy
 
         /// Key of this kind's advice text in the catalog; known helpers carry their own.
         var adviceKey: String? { self == .knownHelper ? nil : rawValue }
@@ -116,10 +120,16 @@ public struct WatchReport: Sendable {
     public struct Series: Sendable, Equatable {
         /// Minute index since the session started.
         public var minutes: [Int] = []
-        /// System CPU load per minute, 0...1.
+        /// System CPU load per minute, 0...1 of all cores together.
         public var cpu: [Double] = []
+        /// The highest sample of each minute: a minute's average hides what happened inside it.
+        public var cpuPeak: [Double] = []
         /// Memory in use per minute, 0...1 of installed memory.
         public var memory: [Double] = []
+        public var memoryPeak: [Double] = []
+        /// Load of the graphics processor per minute, 0...1; nil where it could not be read.
+        public var gpu: [Double?] = []
+        public var gpuPeak: [Double?] = []
         /// Network bytes per minute, both directions.
         public var network: [UInt64] = []
         public var battery: [Int?] = []
@@ -138,6 +148,9 @@ public struct WatchReport: Sendable {
     public var peakCPU: Double = 0
     public var averageMemory: Double = 0
     public var peakMemory: Double = 0
+    /// Nil when the graphics processor's load could not be read.
+    public var averageGPU: Double?
+    public var peakGPU: Double?
     public var networkIn: UInt64 = 0
     public var networkOut: UInt64 = 0
     /// Battery percentage points lost while on battery; nil when never on battery.
@@ -150,10 +163,36 @@ public struct WatchReport: Sendable {
     public var findings: [WatchFinding] = []
     /// Findings about the Mac as a whole (memory pressure, heat) rather than one process.
     public var systemNotes: [WatchFinding] = []
+    /// Every signal before findings about one subject were merged and the list was cut short:
+    /// what IMPROVE and the energy list go by, so that nothing is lost to the ranking.
+    public var signals: [WatchFinding] = []
     /// What watching cost, for transparency.
     public var ownUsage: AppUsage?
     /// Processes that ran but whose CPU and memory the system does not let bmd read.
     public var unmeasuredExecutables = 0
+    /// What was looked at: an empty list of findings means something only with this next to it.
+    public var coverage = Coverage()
+
+    public struct Coverage: Sendable, Equatable {
+        public var programs = 0
+        public var apple = 0
+        public var appStore = 0
+        public var developers = 0
+        public var unidentified = 0
+        /// Their signature could not be read.
+        public var unread = 0
+        public var launchItems = 0
+
+        public init() {}
+    }
+
+    /// The heaviest apps that deserve a look, and the others, which are explained on request.
+    public var flaggedApps: [AppUsage] { topApps.filter { isFlagged($0) } }
+    public var unremarkableApps: [AppUsage] { topApps.filter { !isFlagged($0) } }
+
+    private func isFlagged(_ app: AppUsage) -> Bool {
+        signals.contains { $0.subject == app.id && ($0.severity == .attention || $0.kind == .systemBusy) }
+    }
 
     public init(session: SessionRecord) {
         self.session = session
@@ -213,7 +252,7 @@ public struct ReportBuilder: Sendable {
                 ownWorking.add(row, info: info)
                 continue
             }
-            let groupID = info.appPath ?? info.key
+            let groupID = ProgramNames.isWebKit(info.key) ? ProgramNames.webPagesID : info.appPath ?? info.key
             var group = working[groupID] ?? Working()
             group.add(row, info: info)
             working[groupID] = group
@@ -234,26 +273,57 @@ public struct ReportBuilder: Sendable {
         report.apps = apps
         report.ownUsage = own
         report.unmeasuredExecutables = data.executables.filter { !$0.hasMetrics }.count
+        report.coverage = coverage(data)
         report.topApps = apps.filter(\.hasMetrics).prefix(catalog.thresholds.topApps).map { withHints($0, active: active) }
-        report.findings = findings(apps: apps, working: working, data: data, active: active, vouched: vouchedApps(data))
+        report.signals = findings(apps: apps, working: working, data: data, active: active, vouched: vouchedApps(data), lastMinutes: lastMinutes)
+        report.findings = Self.ranked(report.signals, limit: catalog.thresholds.maxFindings).map(withGuidance)
         report.systemNotes = episodeFindings(data: data, working: working)
         return report
+    }
+
+    /// A part of macOS by where it lives, not just by Apple's signature (Apple signs its developer tools too).
+    static func isSystem(_ app: AppUsage) -> Bool {
+        app.id == ProgramNames.webPagesID || app.executables.contains { ProgramNames.isSystemLocation($0.info.key) }
     }
 
     private static func energy(_ app: AppUsage, active: Double) -> Double {
         app.cpuSeconds + app.contextSwitchesPerSecond * active * switchCost
     }
 
+    private func coverage(_ data: SessionData) -> WatchReport.Coverage {
+        var coverage = WatchReport.Coverage()
+        coverage.launchItems = launchItems.count
+        for info in data.executables where info.key != ownExecutablePath {
+            coverage.programs += 1
+            switch info.signing {
+            case .apple: coverage.apple += 1
+            case .appStore: coverage.appStore += 1
+            case .identifiedDeveloper: coverage.developers += 1
+            case .adHoc, .unsigned: coverage.unidentified += 1
+            case .unknown: coverage.unread += 1
+            }
+        }
+        return coverage
+    }
+
     private func fillSystem(_ report: inout WatchReport, _ minutes: [SystemMinute]) {
         var cpuWeighted = 0.0, seconds = 0.0, memorySum = 0.0, samples = 0.0
         var firstBattery: Int?, lowestBattery: Int?, sawBattery = false
+        var gpuSum = 0.0, gpuSamples = 0
         for minute in minutes {
             let load = minute.activeSeconds > 0 ? minute.cpuBusySum / minute.activeSeconds : 0
             let total = Double(max(minute.memoryTotal, 1))
             let memory = minute.samples > 0 ? Double(minute.memorySum) / Double(minute.samples) / total : 0
             report.series.minutes.append(minute.minute)
             report.series.cpu.append(min(load, 1))
+            report.series.cpuPeak.append(min(max(minute.cpuBusyMax, load), 1))
             report.series.memory.append(min(memory, 1))
+            report.series.memoryPeak.append(min(max(Double(minute.memoryMax) / total, memory), 1))
+            report.series.gpu.append(minute.gpuSamples > 0 ? minute.gpuSum / Double(minute.gpuSamples) : nil)
+            report.series.gpuPeak.append(minute.gpuSamples > 0 ? minute.gpuMax : nil)
+            gpuSum += minute.gpuSum
+            gpuSamples += minute.gpuSamples
+            if minute.gpuSamples > 0 { report.peakGPU = max(report.peakGPU ?? 0, minute.gpuMax) }
             report.series.network.append(minute.networkIn + minute.networkOut)
             report.series.battery.append(minute.batteryLevel)
             report.series.thermal.append(minute.thermalMax)
@@ -276,6 +346,7 @@ public struct ReportBuilder: Sendable {
         }
         report.averageCPU = seconds > 0 ? cpuWeighted / seconds : 0
         report.averageMemory = samples > 0 ? memorySum / samples : 0
+        report.averageGPU = gpuSamples > 0 ? gpuSum / Double(gpuSamples) : nil
         if sawBattery, let firstBattery, let lowestBattery { report.batteryDrop = max(0, firstBattery - lowestBattery) }
     }
 
@@ -294,7 +365,11 @@ public struct ReportBuilder: Sendable {
         }
 
         let front = Format.percent(app.frontShare * 100)
-        if app.frontShare >= 0.5 {
+        if app.id == ProgramNames.webPagesID {
+            hints.append("Safari's tabs and the web pages inside other apps run here. Activity Monitor lists them by site, so you can see which page is busy.")
+        } else if app.frontShare == 0, !app.isApp, app.signing == .apple, Self.isSystem(app) {
+            hints.append("A part of macOS that works for other apps; it never has a window of its own.")
+        } else if app.frontShare >= 0.5 {
             hints.append("It was the app in front \(front) of the time, so most of this is your own use.")
         } else if app.frontShare > 0 {
             hints.append("It was in front only \(front) of the time; the rest was background work.")
@@ -303,7 +378,7 @@ public struct ReportBuilder: Sendable {
         }
 
         if app.peakCPU >= 80, app.peakCPU >= app.averageCPU * 3 {
-            hints.append("It works in bursts (up to \(Format.percent(app.peakCPU)) CPU) rather than constantly.")
+            hints.append("It works in bursts (up to \(Format.percent(app.peakCPU)) of a core in one minute) rather than constantly.")
         }
         if app.processesMax >= 10 {
             hints.append("It ran up to \(app.processesMax) processes at once.")
@@ -343,6 +418,16 @@ public struct ReportBuilder: Sendable {
         return path.dropFirst(homePath.count).split(separator: "/").contains { $0.hasPrefix(".") }
     }
 
+    /// A dot-file, or a file in a dot-folder right in the home folder (`~/.agent`, `~/.x/run`):
+    /// where stealers keep their scripts. Deeper dot-folders (`~/Projects/app/.scripts`) and
+    /// `~/.config` are where people keep their own.
+    private func isHiddenScript(_ path: String) -> Bool {
+        if (path as NSString).lastPathComponent.hasPrefix(".") { return true }
+        guard path.hasPrefix(homePath + "/") else { return false }
+        let parts = path.dropFirst(homePath.count + 1).split(separator: "/")
+        return parts.count == 2 && parts[0].hasPrefix(".") && parts[0] != ".config"
+    }
+
     /// " It appeared on this Mac yesterday." for programs created recently, with extra weight.
     private func recency(_ path: String) -> (text: String, weight: Double) {
         guard let created = fileCreated(path), now.timeIntervalSince(created) < recentDays * 86_400 else { return ("", 0) }
@@ -377,7 +462,8 @@ public struct ReportBuilder: Sendable {
     }
 
     private func findings(
-        apps: [AppUsage], working: [String: Working], data: SessionData, active: Double, vouched: Set<String> = []
+        apps: [AppUsage], working: [String: Working], data: SessionData, active: Double, vouched: Set<String> = [],
+        lastMinutes: Int? = nil
     ) -> [WatchFinding] {
         let limits = catalog.thresholds
         var result: [WatchFinding] = []
@@ -453,6 +539,29 @@ public struct ReportBuilder: Sendable {
                 }
             }
 
+            // Busy while something else was in front. An app that was in front for a moment still
+            // answers for the rest; it is held to more, since switching away takes a while to settle.
+            // A five-minute window with a minute in front leaves at most four out of sight, the newest perhaps not full.
+            let outOfSight = lastMinutes.map { min(limits.backgroundMinutes, max($0 - 2, 2)) } ?? limits.backgroundMinutes
+            if longEnough, app.frontShare > 0, app.signing != .apple, app.backgroundMinutes >= outOfSight,
+               app.backgroundCPU >= limits.partlyBackgroundCPUPercent {
+                add(.backgroundCPU, app.backgroundCPU >= limits.partlyBackgroundAttentionPercent ? .attention : .info,
+                    title: "\(app.name) kept working in the background",
+                    evidence: "It was in front \(Format.percent(app.frontShare * 100)) of the time. In the \(app.backgroundMinutes) minutes it was not, "
+                        + "it still used \(Format.percent(app.backgroundCPU)) CPU on average.",
+                    subject: app.id, path: revealable, weight: load)
+            }
+            // A part of macOS that keeps a core busy for long: nothing to remove, but worth knowing why.
+            if longEnough, app.signing == .apple, !app.isApp, app.frontShare == 0, Self.isSystem(app), app.cpuSeconds >= limits.systemBusyCPUSeconds,
+               app.averageCPU >= limits.systemBusyCPUPercent {
+                let battery = data.systemMinutes.filter { $0.batterySamples > 0 }.count, minutes = max(data.systemMinutes.count, 1)
+                let power = battery == 0 ? "on power" : battery * 2 >= minutes ? "on battery" : "partly on battery"
+                add(.systemBusy, .info,
+                    title: app.id == ProgramNames.webPagesID ? "Web pages kept the Mac busy" : "macOS was busy: \(app.name)",
+                    evidence: "It kept \(Format.cores(app.averageCPU)) busy on average (\(Format.cores(app.peakCPU)) at most) "
+                        + "for \(Format.duration(active)), \(power).",
+                    subject: app.id, path: revealable, weight: load, advice: catalog.systemWorker(app.name)?.advice)
+            }
             // Busy, or holding a lot of memory, without ever being in front.
             if longEnough, app.frontShare == 0, app.signing != .apple {
                 if app.averageCPU >= limits.backgroundCPUPercent {
@@ -528,12 +637,28 @@ public struct ReportBuilder: Sendable {
         result += launchItemFindings()
         result += helperFindings(data: data, alreadyReported: Set(result.map(\.subject)))
 
-        return Self.ranked(result, limit: limits.maxFindings).map(withGuidance)
+        return result
     }
 
     /// The first 160 characters of a command line, for evidence texts.
     static func excerpt(_ text: String) -> String {
         text.count > 160 ? String(text.prefix(160)) + "…" : text
+    }
+
+    /// A path as a literal in an extended regular expression.
+    static func regexEscaped(_ text: String) -> String {
+        var result = ""
+        for character in text {
+            if "\\^$.|?*+()[]{}".contains(character) { result.append("\\") }
+            result.append(character)
+        }
+        return result
+    }
+
+    /// Control, format and direction characters let a name look like something else on screen,
+    /// or end a terminal's paste early: no ready-made command for such a path.
+    static func isPrintable(_ text: String) -> Bool {
+        !text.unicodeScalars.contains { $0.properties.generalCategory == .control || $0.properties.generalCategory == .format }
     }
 
     /// Quotes a path or name for pasting into a shell.
@@ -544,11 +669,12 @@ public struct ReportBuilder: Sendable {
     /// Adds how to stop the subject and commands for looking deeper, built from its real path.
     private func withGuidance(_ finding: WatchFinding) -> WatchFinding {
         var finding = finding
-        guard let path = finding.path, path.hasPrefix("/") else { return finding }
+        guard let path = finding.path, path.hasPrefix("/"), Self.isPrintable(path) else { return finding }
         let file = Self.quoted(path)
 
         switch finding.kind {
-        case .orphanedLaunchItem, .unknownLaunchItem, .scriptLaunchItem, .newLaunchItem, .appleLookalike where path.hasSuffix(".plist"):
+        case .orphanedLaunchItem, .unknownLaunchItem, .scriptLaunchItem, .newLaunchItem,
+             .appleLookalike where path.hasSuffix(".plist"), .vendorLookalike where path.hasSuffix(".plist"):
             let system = !path.hasPrefix(homePath + "/")
             finding.stop = "It is started by this small settings file. Move the file to the Trash (press SHOW IN FINDER) "
                 + "and it will not start again after you log out and back in"
@@ -561,7 +687,7 @@ public struct ReportBuilder: Sendable {
             ]
         case .knownHelper where path.hasSuffix(".plist"):
             finding.commands = [FindingCommand(purpose: "See what it runs and when", command: "plutil -p \(file)")]
-        case .memoryPressure, .thermal:
+        case .memoryPressure, .thermal, .systemBusy:
             break
         default:
             // An app is quit as a whole; anything else is matched by its full path.
@@ -577,7 +703,8 @@ public struct ReportBuilder: Sendable {
                 FindingCommand(
                     purpose: "Is it running, since when, and what started it (PPID)",
                     command: "ps -axo pid,ppid,etime,command | grep -F \(file) | grep -v grep"),
-                FindingCommand(purpose: "Stop it from Terminal", command: "pkill -f \(file)"),
+                // pkill reads a pattern, not a path: escaped and anchored, it matches this program only.
+                FindingCommand(purpose: "Stop it from Terminal", command: "pkill -f \(Self.quoted("^" + Self.regexEscaped(path) + "( |$)"))"),
             ]
             if isApp {
                 finding.commands.insert(
@@ -635,7 +762,8 @@ public struct ReportBuilder: Sendable {
             }
             if !inBundle, let parent = info.appName { used += " It was started from \(parent)." }
             let unidentified = info.signing.isUnverified && !(inBundle && vouched.contains(info.appPath ?? ""))
-            let tool = isToolLocation(path)
+            // Something that starts by itself answers for itself, even in a folder where tools usually live.
+            let tool = isToolLocation(path) && autostart[path] == nil && !info.startedByLaunchd
 
             var kind: WatchFinding.Kind?
             var title = "", why = "", weight = 0.0
@@ -643,7 +771,7 @@ public struct ReportBuilder: Sendable {
 
             if info.signing == .apple {
                 // Only a script engine started by launchd gets this far; handled below.
-            } else if lowered.hasPrefix("com.apple.") || lowered.hasPrefix("apple"), !appleHomes.contains(where: path.hasPrefix),
+            } else if lowered.hasPrefix("com.apple.") || Self.systemNames.contains(lowered), !appleHomes.contains(where: path.hasPrefix),
                info.signing != .unknown {
                 kind = .appleLookalike
                 title = "\(info.name) is named like an Apple component but is not Apple's"
@@ -692,9 +820,29 @@ public struct ReportBuilder: Sendable {
         return result
     }
 
+    /// Companies whose names background items borrow to look at home.
+    private static let vendors = [
+        "com.google.": "Google", "com.microsoft.": "Microsoft", "com.adobe.": "Adobe", "com.docker.": "Docker",
+        "com.dropbox.": "Dropbox", "us.zoom.": "Zoom", "com.oracle.": "Oracle", "org.mozilla.": "Mozilla",
+    ]
+
+    private static func vendor(ofLabel label: String) -> String? {
+        let label = label.lowercased()
+        return vendors.first { label.hasPrefix($0.key) }?.value
+    }
+
+    /// Programs of macOS everyone knows. A process by one of these names that Apple did not sign
+    /// wants to be taken for it.
+    static let systemNames: Set<String> = [
+        "finder", "dock", "loginwindow", "systemuiserver", "windowserver", "launchd", "kernel_task", "mds", "mdworker", "spotlight",
+        "system settings", "system preferences", "softwareupdated", "softwareupdate", "controlcenter", "notificationcenter", "accountsd",
+        "securityd", "trustd", "coreaudiod", "xprotect", "xprotectservice", "syspolicyd", "terminal", "activity monitor", "keychain access",
+        "mdworker_shared", "mds_stores", "photoanalysisd", "mediaanalysisd", "cloudd", "bird", "corespotlightd", "fileproviderd",
+    ]
+
     private func launchItemFindings() -> [WatchFinding] {
         var result: [WatchFinding] = []
-        let unusualPrefixes = ["/tmp/", "/private/tmp/", "/var/tmp/", "/private/var/tmp/", "/Users/Shared/"]
+        let unusualPrefixes = ["/tmp/", "/private/tmp/", "/var/tmp/", "/private/var/tmp/", "/Users/Shared/", "/private/var/folders/"]
         for item in launchItems {
             if !item.programExists, let program = item.program {
                 result.append(WatchFinding(
@@ -716,6 +864,30 @@ public struct ReportBuilder: Sendable {
                         + (downloads ? ", which downloads or decodes something" : "") + ": \(Self.excerpt(code))",
                     check: catalog.checks["scriptLaunchItem"] ?? "", advice: catalog.advice["scriptLaunchItem"] ?? "",
                     score: downloads ? 1700 : 1450, subject: item.plistPath, path: item.plistPath))
+                continue
+            }
+            // The script can also be a file. Legitimate ones live with the app or tool they belong to;
+            // a hidden file in the home folder or a temporary folder is where stealers put theirs.
+            if thirdParty, let script = item.scriptFile(homePath: homePath), isHiddenScript(script) || unusualPrefixes.contains(where: script.hasPrefix),
+               !isToolLocation(script) {
+                result.append(WatchFinding(
+                    kind: .scriptLaunchItem, severity: .attention,
+                    title: "Background item runs a hidden script: \(item.label)",
+                    evidence: "\(item.scope.rawValue) and runs \(script) with \(((item.program ?? "") as NSString).lastPathComponent).",
+                    check: catalog.checks["scriptLaunchItem"] ?? "", advice: catalog.advice["scriptLaunchItem"] ?? "",
+                    score: 1650, subject: item.plistPath, path: item.plistPath))
+                continue
+            }
+            // Named after a well-known company, but not signed by anyone (or just a script).
+            if thirdParty, let vendor = Self.vendor(ofLabel: item.label), let program = item.program, program.hasPrefix("/"),
+               item.usesScriptEngine || signing(program).isUnverified {
+                result.append(WatchFinding(
+                    kind: .vendorLookalike, severity: .attention,
+                    title: "Background item named like \(vendor)'s: \(item.label)",
+                    evidence: "\(item.scope.rawValue) and runs \(program)"
+                        + (item.usesScriptEngine ? ", a script engine. \(vendor) signs its own programs and starts those." : ". \(signing(program).summary)."),
+                    check: catalog.checks["vendorLookalike"] ?? "", advice: catalog.advice["vendorLookalike"] ?? "",
+                    score: 1550, subject: item.plistPath, path: item.plistPath))
                 continue
             }
             if thirdParty, item.label.lowercased().hasPrefix("com.apple."),
@@ -741,7 +913,9 @@ public struct ReportBuilder: Sendable {
             }
             guard let program = item.program, program.hasPrefix("/") else { continue }
             let hiddenInHome = program.hasPrefix(homePath + "/.")
-            guard hiddenInHome || unusualPrefixes.contains(where: program.hasPrefix) else { continue }
+            // The Library of the home folder is where old updaters and agents of unknown origin sit.
+            let inLibrary = program.hasPrefix(homePath + "/Library/")
+            guard hiddenInHome || inLibrary || unusualPrefixes.contains(where: program.hasPrefix) else { continue }
             let status = signing(program)
             guard status.isUnverified || status == .unknown else { continue }
             result.append(WatchFinding(
@@ -852,6 +1026,7 @@ struct Working {
         var cpu: Double = 0      // CPU seconds
         var memory: Double = 0   // average bytes
         var memoryMax: Double = 0
+        var isFront = false
     }
 
     var executables: [String: ExecutableUsage] = [:]
@@ -865,7 +1040,7 @@ struct Working {
 
     var displayName: String {
         if let appPath { return ((appPath as NSString).lastPathComponent as NSString).deletingPathExtension }
-        return executables.values.first?.info.name ?? "?"
+        return executables.values.first.map { ProgramNames.isWebKit($0.info.key) ? ProgramNames.webPages : $0.info.name } ?? "?"
     }
 
     mutating func add(_ row: ProcessMinute, info: ExecutableInfo) {
@@ -887,6 +1062,7 @@ struct Working {
         minute.cpu += cpu
         minute.memory += row.samples > 0 ? Double(row.memorySum) / Double(row.samples) : 0
         minute.memoryMax += Double(row.memoryMax)
+        if row.frontSamples > 0 { minute.isFront = true }
         minutes[row.minute] = minute
 
         contextSwitches += row.contextSwitches
@@ -934,6 +1110,14 @@ struct Working {
             app.peakMemory = max(app.peakMemory, UInt64(values.memoryMax))
         }
         app.peakCPU = max(app.peakCPU, app.averageCPU)
+        var backgroundSeconds = 0.0, backgroundCPU = 0.0
+        for (minute, values) in minutes where !values.isFront {
+            guard let seconds = minuteSeconds[minute], seconds >= 10 else { continue }
+            backgroundSeconds += seconds
+            backgroundCPU += values.cpu
+            app.backgroundMinutes += 1
+        }
+        if backgroundSeconds > 0 { app.backgroundCPU = backgroundCPU / backgroundSeconds * 100 }
         app.averageMemory = minutes.isEmpty ? 0 : UInt64(memorySum / Double(minutes.count))
         return app
     }
@@ -942,7 +1126,7 @@ struct Working {
 /// Plain-English number formatting shared by findings and the developer tools.
 public enum Format {
     public static func percent(_ value: Double) -> String {
-        value >= 10 ? "\(Int(value.rounded()))%" : String(format: "%.1f%%", value)
+        value >= 9.95 ? "\(Int(value.rounded()))%" : String(format: "%.1f%%", value)
     }
 
     public static func bytes(_ value: UInt64) -> String {
@@ -950,6 +1134,13 @@ public enum Format {
         if megabytes < 1 { return value < 1024 ? "\(value) B" : "\(Int((Double(value) / 1024).rounded())) KB" }
         if megabytes >= 1024 { return String(format: "%.1f GB", megabytes / 1024) }
         return "\(Int(megabytes.rounded())) MB"
+    }
+
+    /// `half a core`, `1.9 cores`: easier to picture than 190%.
+    public static func cores(_ value: Double) -> String {
+        if value < 95 { return "\(percent(value)) of a core" }
+        let cores = value / 100
+        return cores < 1.05 ? "a whole core" : String(format: "%.1f cores", cores)
     }
 
     public static func duration(_ seconds: Double) -> String {

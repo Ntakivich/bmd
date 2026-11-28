@@ -42,10 +42,31 @@ public final class WatchStore: @unchecked Sendable {
         try database.run("PRAGMA user_version") { version = $0.int(0) }
         if version < 1 { try createSchema() }
         if version < 2 {
-            try database.execute("ALTER TABLE executable ADD COLUMN last_minute INTEGER NOT NULL DEFAULT 0; PRAGMA user_version = 2;")
+            try step("ALTER TABLE executable ADD COLUMN last_minute INTEGER NOT NULL DEFAULT 0; PRAGMA user_version = 2;")
         }
         if version < 3 {
-            try database.execute("ALTER TABLE executable ADD COLUMN launchd_child INTEGER NOT NULL DEFAULT 0; PRAGMA user_version = 3;")
+            try step("ALTER TABLE executable ADD COLUMN launchd_child INTEGER NOT NULL DEFAULT 0; PRAGMA user_version = 3;")
+        }
+        if version < 4 {
+            try step("""
+                ALTER TABLE system_minute ADD COLUMN gpu_sum REAL NOT NULL DEFAULT 0;
+                ALTER TABLE system_minute ADD COLUMN gpu_max REAL NOT NULL DEFAULT 0;
+                ALTER TABLE system_minute ADD COLUMN gpu_samples INTEGER NOT NULL DEFAULT 0;
+                PRAGMA user_version = 4;
+                """)
+        }
+    }
+
+    /// One migration step, all or nothing: a quit in the middle must not leave a column added
+    /// and the version unchanged, or the next launch fails on the column that is already there.
+    private func step(_ sql: String) throws {
+        try database.execute("BEGIN IMMEDIATE")
+        do {
+            try database.execute(sql)
+            try database.execute("COMMIT")
+        } catch {
+            try? database.execute("ROLLBACK")
+            throw error
         }
     }
 
@@ -133,7 +154,7 @@ public final class WatchStore: @unchecked Sendable {
                 }
                 for row in flush.system {
                     try database.run("""
-                        INSERT INTO system_minute VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        INSERT INTO system_minute VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         ON CONFLICT (session_id, minute) DO UPDATE SET
                             active = active + excluded.active, cpu_sum = cpu_sum + excluded.cpu_sum,
                             cpu_max = max(cpu_max, excluded.cpu_max), memory_sum = memory_sum + excluded.memory_sum,
@@ -141,13 +162,15 @@ public final class WatchStore: @unchecked Sendable {
                             pressure_max = max(pressure_max, excluded.pressure_max),
                             net_in = net_in + excluded.net_in, net_out = net_out + excluded.net_out,
                             battery = excluded.battery, battery_samples = battery_samples + excluded.battery_samples,
-                            thermal_max = max(thermal_max, excluded.thermal_max), samples = samples + excluded.samples
+                            thermal_max = max(thermal_max, excluded.thermal_max), samples = samples + excluded.samples,
+                            gpu_sum = gpu_sum + excluded.gpu_sum, gpu_max = max(gpu_max, excluded.gpu_max),
+                            gpu_samples = gpu_samples + excluded.gpu_samples
                         """,
                         [.integer(session), .int(row.minute), .real(row.activeSeconds), .real(row.cpuBusySum),
                          .real(row.cpuBusyMax), .unsigned(row.memorySum), .unsigned(row.memoryMax),
                          .unsigned(row.memoryTotal), .int(row.pressureMax), .unsigned(row.networkIn),
                          .unsigned(row.networkOut), .optional(row.batteryLevel), .int(row.batterySamples),
-                         .int(row.thermalMax), .int(row.samples)])
+                         .int(row.thermalMax), .int(row.samples), .real(row.gpuSum), .real(row.gpuMax), .int(row.gpuSamples)])
                 }
                 try database.run("UPDATE session SET active = ? WHERE id = ?", [.real(activeSeconds), .integer(session)])
             }
@@ -249,7 +272,7 @@ public final class WatchStore: @unchecked Sendable {
             var system: [SystemMinute] = []
             try database.run("""
                 SELECT minute, active, cpu_sum, cpu_max, memory_sum, memory_max, memory_total, pressure_max,
-                       net_in, net_out, battery, battery_samples, thermal_max, samples
+                       net_in, net_out, battery, battery_samples, thermal_max, samples, gpu_sum, gpu_max, gpu_samples
                 FROM system_minute WHERE session_id = ? AND minute >= ? ORDER BY minute
                 """, [.integer(session), .int(fromMinute)]
             ) { row in
@@ -258,7 +281,8 @@ public final class WatchStore: @unchecked Sendable {
                     memorySum: row.unsigned(4), memoryMax: row.unsigned(5), memoryTotal: row.unsigned(6),
                     pressureMax: row.int(7), networkIn: row.unsigned(8), networkOut: row.unsigned(9),
                     batteryLevel: row.isNull(10) ? nil : row.int(10), batterySamples: row.int(11),
-                    thermalMax: row.int(12), samples: row.int(13)))
+                    thermalMax: row.int(12), samples: row.int(13), gpuSum: row.double(14), gpuMax: row.double(15),
+                    gpuSamples: row.int(16)))
             }
             return SessionData(record: record, executables: executables, processMinutes: processes, systemMinutes: system)
         }

@@ -14,7 +14,8 @@ final class FolderAccess {
 
     init() {
         // Development shortcut for unsandboxed builds: skip the folder picker.
-        if let override = ProcessInfo.processInfo.environment["BMD_ROOT"], !override.isEmpty {
+        // Unsandboxed only: in the sandbox the path would be unreadable, and the failed scan would forget the real grant.
+        if !SystemInfo.isSandboxed, let override = ProcessInfo.processInfo.environment["BMD_ROOT"], !override.isEmpty {
             url = URL(fileURLWithPath: override)
             return
         }

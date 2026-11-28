@@ -55,6 +55,8 @@ public struct SystemSample: Sendable, Equatable {
     /// 0 nominal, 1 fair, 2 serious, 3 critical.
     public var thermalState: Int = 0
     public var frontmostPID: Int32?
+    /// How busy the graphics processor is, 0...1; nil when the Mac does not say.
+    public var gpuLoad: Double?
 
     public init() {}
 }

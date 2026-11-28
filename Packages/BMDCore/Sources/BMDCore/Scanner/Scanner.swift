@@ -272,7 +272,11 @@ private final class ScanRun: @unchecked Sendable {
         while true {
             let count = getattrlistbulk(fd, &attributes, buffer, Self.bufferSize, UInt64(FSOPT_PACK_INVAL_ATTRS))
             if count <= 0 {
-                if count < 0 { skip(physicalPath, .error(errno)) }
+                if count < 0 {
+                    // macOS lets some protected folders be opened and refuses to list them.
+                    let code = errno
+                    skip(physicalPath, code == EACCES || code == EPERM ? .permissionDenied : .error(code))
+                }
                 break
             }
             var entry = UnsafeRawPointer(buffer)

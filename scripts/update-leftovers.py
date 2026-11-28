@@ -117,7 +117,7 @@ def main():
                             path = clean(raw)
                             if path:
                                 paths.add(path)
-        title = (cask.get("name") or [cask["token"]])[0]
+        title = (cask.get("name") or [cask.get("token")])[0]
         # Without an app name there is no way to tell whether the app is still here.
         if not names or not paths or not isinstance(title, str) or len(title) > 60:
             continue
@@ -126,10 +126,12 @@ def main():
             entry["packages"] = sorted(packages)
         apps.append(entry)
     apps.sort(key=lambda a: (a["name"].lower(), a["apps"]))
-    with open(OUT, "w", encoding="utf-8") as handle:
+    # Written beside it and then swapped in, so a failure never leaves half a file.
+    with open(OUT + ".tmp", "w", encoding="utf-8") as handle:
         handle.write('{"version":1,"source":"Homebrew Cask (BSD 2-Clause)","apps":[\n')
         handle.write(",\n".join(json.dumps(a, ensure_ascii=False, separators=(",", ":")) for a in apps))
         handle.write("\n]}\n")
+    os.replace(OUT + ".tmp", OUT)
     print(f"{len(apps)} apps, {sum(len(a['paths']) for a in apps)} paths, {os.path.getsize(OUT) // 1024} KB")
 
 

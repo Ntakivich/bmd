@@ -1,6 +1,7 @@
 import AppKit
 import Darwin
 import Foundation
+import IOKit
 import IOKit.ps
 import Security
 
@@ -96,9 +97,26 @@ public struct LiveSystemProbe: SystemProbe {
         readMemory(&sample)
         readNetwork(&sample)
         readBattery(&sample)
+        sample.gpuLoad = Self.gpuLoad()
         sample.thermalState = ProcessInfo.processInfo.thermalState.rawValue
         sample.frontmostPID = NSWorkspace.shared.frontmostApplication?.processIdentifier
         return sample
+    }
+
+    /// The busiest graphics processor's own figure, the one Activity Monitor's GPU history shows.
+    private static func gpuLoad() -> Double? {
+        var iterator: io_iterator_t = 0
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOAccelerator"), &iterator) == KERN_SUCCESS else { return nil }
+        defer { IOObjectRelease(iterator) }
+        var busiest: Double?
+        while case let service = IOIteratorNext(iterator), service != 0 {
+            defer { IOObjectRelease(service) }
+            guard let statistics = IORegistryEntryCreateCFProperty(service, "PerformanceStatistics" as CFString, kCFAllocatorDefault, 0)?
+                    .takeRetainedValue() as? [String: Any],
+                  let percent = (statistics["Device Utilization %"] as? NSNumber)?.doubleValue else { continue }
+            busiest = max(busiest ?? 0, min(max(percent / 100, 0), 1))
+        }
+        return busiest
     }
 
     private func readCPU(_ sample: inout SystemSample) {
@@ -125,9 +143,10 @@ public struct LiveSystemProbe: SystemProbe {
         }
         if result == KERN_SUCCESS {
             // Same definition as Activity Monitor's "Memory Used": app + wired + compressed.
-            let app = UInt64(stats.internal_page_count) &- UInt64(stats.purgeable_count)
-            let pages = app + UInt64(stats.wire_count) + UInt64(stats.compressor_page_count)
-            sample.memoryUsed = min(pages * pageSize, memoryTotal)
+            let anonymous = UInt64(stats.internal_page_count), purgeable = UInt64(stats.purgeable_count)
+            let app = anonymous > purgeable ? anonymous - purgeable : 0
+            let pages = app &+ UInt64(stats.wire_count) &+ UInt64(stats.compressor_page_count)
+            sample.memoryUsed = min(pages.multipliedReportingOverflow(by: pageSize).overflow ? memoryTotal : pages * pageSize, memoryTotal)
         }
         var level: Int32 = 0
         var size = MemoryLayout<Int32>.size
@@ -203,8 +222,10 @@ public struct LiveSignatureProbe: SignatureProbe {
             + "and certificate leaf[field.1.2.840.113635.100.6.1.13] exists") {
             return .identifiedDeveloper(team: team)
         }
-        // Signed with a certificate (for example a development one) that is not a distribution identity.
-        return team != nil ? .identifiedDeveloper(team: team) : .adHoc
+        // Signed with a certificate Apple issued that is not a distribution identity (a development one).
+        if satisfies(code, "anchor apple generic") { return .identifiedDeveloper(team: team) }
+        // Self-made certificates can claim any team id: nobody vouches for them.
+        return .adHoc
     }
 
     private func satisfies(_ code: SecStaticCode, _ text: String) -> Bool {

@@ -272,7 +272,8 @@ extension ClassifierContext {
             isRegistered: { id in
                 // LaunchServices keeps pointing at apps that sit in the Trash or are gone.
                 NSWorkspace.shared.urlsForApplications(withBundleIdentifier: id).contains { url in
-                    !InstalledApps.isDiscarded(url.path) && FileManager.default.fileExists(atPath: url.path)
+                    // An app on a disk that is not connected right now is still installed.
+                    !InstalledApps.isDiscarded(url.path) && (FileManager.default.fileExists(atPath: url.path) || url.path.hasPrefix("/Volumes/"))
                 }
             },
             appLastUsed: { path in

@@ -255,6 +255,53 @@ private func system(busy: UInt64 = 0, idle: UInt64 = 0, front: Int32? = nil, con
         #expect(data.systemMinutes[0].activeSeconds == 110 && data.systemMinutes[0].networkOut == 40)
     }
 
+    @Test func graphicsLoadIsStoredAndAddsUp() throws {
+        let store = try WatchStore(path: ":memory:")
+        let id = try store.createSession(startedAt: t0, plannedSeconds: nil)
+        var minute = SystemMinute(minute: 0)
+        minute.gpuSum = 1.5
+        minute.gpuMax = 0.9
+        minute.gpuSamples = 3
+        try store.write(ActivityRecorder.Flush(system: [minute]), session: id, activeSeconds: 10)
+        try store.write(ActivityRecorder.Flush(system: [minute]), session: id, activeSeconds: 20)
+        let stored = try #require(try store.load(session: id)?.systemMinutes.first)
+        #expect(stored.gpuSum == 3 && stored.gpuMax == 0.9 && stored.gpuSamples == 6)
+    }
+
+    @Test func sessionsOfAnEarlierVersionStayReadable() throws {
+        let path = NSTemporaryDirectory() + "bmd-migration-\(UUID().uuidString).sqlite"
+        defer { for suffix in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: path + suffix) } }
+        do {
+            // The layout of version 0.1.0.
+            let old = try Database(path: path)
+            try old.execute("""
+                CREATE TABLE session (id INTEGER PRIMARY KEY AUTOINCREMENT, started REAL NOT NULL, ended REAL, planned REAL, active REAL NOT NULL DEFAULT 0);
+                CREATE TABLE executable (session_id INTEGER NOT NULL, key TEXT NOT NULL, name TEXT NOT NULL, app_path TEXT, signing TEXT NOT NULL,
+                    translated INTEGER NOT NULL, has_metrics INTEGER NOT NULL, last_minute INTEGER NOT NULL DEFAULT 0,
+                    launchd_child INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (session_id, key)) WITHOUT ROWID;
+                CREATE TABLE process_minute (session_id INTEGER NOT NULL, minute INTEGER NOT NULL, executable TEXT NOT NULL, cpu_ns INTEGER NOT NULL,
+                    memory_sum INTEGER NOT NULL, memory_max INTEGER NOT NULL, samples INTEGER NOT NULL, context_switches INTEGER NOT NULL,
+                    launches INTEGER NOT NULL, launchd_launches INTEGER NOT NULL, processes_max INTEGER NOT NULL, front_samples INTEGER NOT NULL,
+                    PRIMARY KEY (session_id, minute, executable)) WITHOUT ROWID;
+                CREATE TABLE system_minute (session_id INTEGER NOT NULL, minute INTEGER NOT NULL, active REAL NOT NULL, cpu_sum REAL NOT NULL,
+                    cpu_max REAL NOT NULL, memory_sum INTEGER NOT NULL, memory_max INTEGER NOT NULL, memory_total INTEGER NOT NULL,
+                    pressure_max INTEGER NOT NULL, net_in INTEGER NOT NULL, net_out INTEGER NOT NULL, battery INTEGER,
+                    battery_samples INTEGER NOT NULL, thermal_max INTEGER NOT NULL, samples INTEGER NOT NULL,
+                    PRIMARY KEY (session_id, minute)) WITHOUT ROWID;
+                INSERT INTO session (started, ended, active) VALUES (1800000000, 1800000060, 60);
+                INSERT INTO system_minute VALUES (1, 0, 60, 30, 0.9, 100, 60, 200, 1, 5, 6, 80, 12, 0, 12);
+                PRAGMA user_version = 3;
+                """)
+        }
+        let store = try WatchStore(path: path)
+        let minute = try #require(try store.load(session: 1)?.systemMinutes.first)
+        #expect(minute.cpuBusyMax == 0.9 && minute.samples == 12 && minute.gpuSamples == 0)
+        // And it still takes new ones; opening it again changes nothing.
+        let next = try store.createSession(startedAt: t0, plannedSeconds: nil)
+        try store.write(ActivityRecorder.Flush(system: [SystemMinute(minute: 0)]), session: next, activeSeconds: 1)
+        #expect(try WatchStore(path: path).sessions().count == 2)
+    }
+
     @Test func sessionsAreListedPurgedAndRecovered() throws {
         let store = try WatchStore(path: ":memory:")
         let old = try store.createSession(startedAt: t0 - 40 * 86_400, plannedSeconds: nil)
@@ -351,7 +398,8 @@ private final class ScriptedProbe: ProcessProbe, SystemProbe, SignatureProbe, @u
     /// Runs a scripted timeline through the recorder and builds its report.
     private func report(
         minutes: Int, launchItems: [LaunchItem] = [], signing: [String: SigningStatus] = [:],
-        own: String? = nil, _ script: (_ step: Int, _ seconds: Double) -> (processes: [ProcessSample], system: SystemSample)
+        own: String? = nil, lastMinutes: Int? = nil,
+        _ script: (_ step: Int, _ seconds: Double) -> (processes: [ProcessSample], system: SystemSample)
     ) throws -> WatchReport {
         var recorder = ActivityRecorder(startedAt: t0)
         var processes: [ProcessMinute] = []
@@ -373,12 +421,14 @@ private final class ScriptedProbe: ProcessProbe, SystemProbe, SignatureProbe, @u
             absorb(recorder.ingest(time: t0 + seconds, processes: sample.processes, system: sample.system))
         }
         absorb(recorder.finish())
+        // As the store records it: the last minute each program was seen running.
+        for index in executables.indices { executables[index].lastSeenMinute = minutes }
         let record = SessionRecord(
             id: 1, startedAt: t0, endedAt: t0 + Double(minutes) * 60, plannedSeconds: nil, activeSeconds: recorder.activeSeconds)
         var builder = ReportBuilder(catalog: try catalog(), homePath: "/Users/me", ownExecutablePath: own)
         builder.launchItems = launchItems
         builder.signing = { signing[$0] ?? .unknown }
-        return builder.build(SessionData(record: record, executables: executables, processMinutes: processes, systemMinutes: systemMinutes))
+        return builder.build(SessionData(record: record, executables: executables, processMinutes: processes, systemMinutes: systemMinutes), lastMinutes: lastMinutes)
     }
 
     private func kinds(_ report: WatchReport) -> Set<WatchFinding.Kind> { Set(report.findings.map(\.kind)) }
@@ -553,7 +603,7 @@ private final class ScriptedProbe: ProcessProbe, SystemProbe, SignatureProbe, @u
         let process = try #require(byKind[.unverifiedHeavy]?.first)
         #expect(process.stop.contains("Activity Monitor") && process.stop.contains("miner"))
         // The path is quoted so that pasting the command is safe even with spaces and quotes in it.
-        #expect(process.commands.map(\.command).contains("pkill -f '/Users/me/it'\\''s here/miner'"))
+        #expect(process.commands.map(\.command).contains(#"pkill -f '^/Users/me/it'\''s here/miner( |$)'"#))
         #expect(process.commands.contains { $0.command.hasPrefix("codesign -dv") })
         #expect(!process.commands.contains { $0.command.hasPrefix("spctl") })
 
@@ -653,7 +703,7 @@ private final class ScriptedProbe: ProcessProbe, SystemProbe, SignatureProbe, @u
         let finding = try #require(report.findings.first)
         #expect(finding.subject == build && finding.title.hasPrefix("server ") && !finding.title.contains("Editor"))
         #expect(finding.evidence.contains("started from Editor") && finding.evidence.contains("30% CPU"))
-        #expect(finding.commands.contains { $0.command == "pkill -f '/Users/me/code/app/out/server'" })
+        #expect(finding.commands.contains { $0.command == #"pkill -f '^/Users/me/code/app/out/server( |$)'"# })
     }
 
     @Test func lastSeenMinuteIsStored() throws {
@@ -699,6 +749,144 @@ private final class ScriptedProbe: ProcessProbe, SystemProbe, SignatureProbe, @u
         #expect(chrome.hints.contains { $0.contains("Task Manager") })
         let store = try #require(report.topApps.first { $0.name == "App0" })
         #expect(store.hints.contains { $0.contains("App Store") } && store.hints.contains { $0.contains("never the app in front") })
+    }
+
+    @Test func chartsKeepTheHighestMomentOfEachMinuteNextToItsAverage() throws {
+        // A game loading level after level: idle, with one busy sample a minute.
+        var busy: UInt64 = 0, idle: UInt64 = 0
+        let report = try report(minutes: 10) { step, seconds in
+            let spike = step % 12 == 6
+            busy += spike ? 90 : 10
+            idle += spike ? 10 : 90
+            return ([proc(1, self.quiet, cpu: seconds * 0.1)], system(busy: busy, idle: idle, front: 1) { sample in
+                sample.gpuLoad = spike ? 1 : 0.4
+            })
+        }
+        #expect(report.series.cpu[3] < 0.2 && report.series.cpuPeak[3] > 0.85)
+        #expect(report.series.cpuPeak.count == report.series.cpu.count && report.series.memoryPeak.count == report.series.memory.count)
+        #expect(abs((report.series.gpu[3] ?? 0) - 0.45) < 0.01 && report.series.gpuPeak[3] == 1)
+        #expect(report.peakGPU == 1 && (report.averageGPU ?? 0) > 0.4 && (report.averageGPU ?? 0) < 0.5)
+        // A Mac that does not say has no GPU chart, not an idle one.
+        let silent = try self.report(minutes: 2) { _, seconds in ([proc(1, self.quiet, cpu: seconds * 0.1)], system(front: 1)) }
+        #expect(silent.averageGPU == nil && silent.peakGPU == nil && silent.series.gpu.allSatisfy { $0 == nil })
+    }
+
+    @Test func anAppThatWasInFrontForAMomentStillAnswersForItsBackgroundWork() throws {
+        let game = "/Applications/Game.app/Contents/MacOS/Game"
+        func run(front: ClosedRange<Double>, load: Double) throws -> WatchReport {
+            try report(minutes: 20) { _, seconds in
+                ([proc(1, game, cpu: seconds * load), proc(2, self.quiet)], system(front: front.contains(seconds / 60) ? 1 : 2))
+            }
+        }
+        // Played for five minutes, then left running at 80% of a core for fifteen.
+        let left = try run(front: 0...5, load: 0.8)
+        let finding = try #require(left.findings.first { $0.kind == .backgroundCPU })
+        #expect(finding.severity == .attention && finding.evidence.contains("80%"))
+        #expect(left.flaggedApps.map(\.name) == ["Game"] && left.unremarkableApps.map(\.name) == ["Quiet"])
+        // Less than half a core is mentioned, not alarmed about, and stays folded away.
+        let mild = try run(front: 0...5, load: 0.3)
+        #expect(mild.findings.map(\.severity) == [.info] && mild.flaggedApps.isEmpty)
+        // Played all along: the user's own use.
+        #expect(try run(front: 0...20, load: 0.8).findings.isEmpty)
+        // IMPROVE counts what it did out of sight, not what the user did with it.
+        let load = try #require(WatchDigest(report: left).background.first)
+        #expect(load.cpu > 50 && load.cpu < 65)
+    }
+
+    @Test func webPagesAreOneEntryAndABusyPartOfMacOSIsExplained() throws {
+        let root = "/System/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/XPCServices/"
+        let content = root + "com.apple.WebKit.WebContent", gpu = root + "com.apple.WebKit.GPU"
+        let photos = "/System/Library/PrivateFrameworks/PhotoAnalysis.framework/Support/photoanalysisd"
+        let report = try report(minutes: 12, signing: [content: .apple, gpu: .apple, photos: .apple]) { _, seconds in
+            ([proc(1, content, cpu: seconds * 0.2), proc(2, gpu, cpu: seconds * 0.2), proc(3, photos, cpu: seconds * 0.6), proc(4, self.quiet)],
+             system(front: 4))
+        }
+        let pages = try #require(report.apps.first { $0.name == ProgramNames.webPages })
+        #expect(abs(pages.averageCPU - 40) < 1 && pages.executables.count == 2)
+        #expect(!report.apps.contains { $0.name.hasPrefix("com.apple.WebKit") })
+        #expect(pages.isApp == false && report.topApps.first { $0.id == pages.id }?.hints.contains { $0.contains("background work") } == false)
+        let busy = report.findings.filter { $0.kind == .systemBusy }
+        #expect(Set(busy.map(\.title)) == ["macOS was busy: photoanalysisd", "Web pages kept the Mac busy"])
+        // Nothing of macOS is to be stopped or killed.
+        #expect(busy.allSatisfy { $0.severity == .info && $0.stop.isEmpty && $0.commands.isEmpty && !$0.advice.isEmpty })
+        #expect(busy.first { $0.title.contains("photo") }?.advice.contains("Photos") == true)
+    }
+
+    @Test func aShortBurstOfHardWorkByMacOSCountsToo() throws {
+        let media = "/System/Library/PrivateFrameworks/MediaAnalysis.framework/Versions/A/mediaanalysisd"
+        // Two cores for four minutes, on power: too short for "ten minutes", plenty of work.
+        let report = try report(minutes: 4, signing: [media: .apple]) { _, seconds in
+            ([proc(1, media, cpu: seconds * 2), proc(2, self.quiet)], system(front: 2))
+        }
+        let busy = try #require(report.findings.first { $0.kind == .systemBusy })
+        #expect(busy.evidence.contains("2.0 cores") && busy.evidence.contains("on power"))
+        #expect(report.flaggedApps.map(\.name) == ["mediaanalysisd"])
+        // IMPROVE says so too.
+        #expect(WatchDigest(report: report).systemBusy.map(\.name) == ["mediaanalysisd"])
+    }
+
+    @Test func whatIMPROVEReadsSurvivesTheMergingOfFindings() throws {
+        // Safari with many web page processes: "many processes" and "kept the Mac busy" are about one subject.
+        let root = "/System/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/"
+        let pages = (0..<16).map { root + "com.apple.WebKit.WebContent-\($0)" }
+        let busy = try report(minutes: 12, signing: Dictionary(uniqueKeysWithValues: pages.map { ($0, .apple) })) { _, seconds in
+            (pages.enumerated().map { proc(Int32($0.offset + 10), $0.element, cpu: seconds * 0.07, memory: 120) } + [proc(2, self.quiet)],
+             system(front: 2))
+        }
+        #expect(busy.findings.filter { $0.subject == "webkit" }.count == 1)
+        #expect(busy.flaggedApps.map(\.name) == [ProgramNames.webPages])
+        #expect(WatchDigest(report: busy).systemBusy.map(\.name) == [ProgramNames.webPages])
+        // An unsigned app left working: its background work counts though "not signed" heads the list.
+        let dev = "/Applications/Dev.app/Contents/MacOS/Dev"
+        let left = try report(minutes: 20, signing: [dev: .adHoc]) { _, seconds in
+            ([proc(1, dev, cpu: seconds * 0.8), proc(2, self.quiet)], system(front: seconds < 300 ? 1 : 2))
+        }
+        #expect(left.findings.first { $0.subject == "/Applications/Dev.app" }?.kind != .backgroundCPU)
+        #expect(WatchDigest(report: left).background.map(\.name) == ["Dev"])
+    }
+
+    @Test func appleSignedDeveloperToolsAreNotMacOSAndHomebrewIsNotALookAlike() throws {
+        let compiler = "/Library/Developer/CommandLineTools/usr/bin/swift-frontend"
+        let simutils = "/opt/homebrew/bin/applesimutils"
+        let report = try report(minutes: 6, signing: [compiler: .apple, simutils: .adHoc]) { _, seconds in
+            ([proc(1, compiler, cpu: seconds * 1.5), proc(2, simutils), proc(3, self.quiet)], system(front: 3))
+        }
+        #expect(!report.findings.contains { $0.kind == .systemBusy || $0.kind == .appleLookalike })
+        #expect(report.topApps.first { $0.name == "swift-frontend" }?.hints.contains { $0.contains("part of macOS") } == false)
+    }
+
+    @Test func theRecentViewNoticesAnAppLeftWorkingAMinuteAgo() throws {
+        let game = "/Applications/Game.app/Contents/MacOS/Game"
+        // In front until a minute and a half before the end, then left at more than a core.
+        let recent = try report(minutes: 10, lastMinutes: 5) { _, seconds in
+            ([proc(1, game, cpu: seconds * 1.2), proc(2, self.quiet)], system(front: seconds < 510 ? 1 : 2))
+        }
+        #expect(!recent.findings.contains { $0.kind == .backgroundCPU })
+        let left = try report(minutes: 10, lastMinutes: 5) { _, seconds in
+            ([proc(1, game, cpu: seconds * 1.2), proc(2, self.quiet)], system(front: seconds < 420 ? 1 : 2))
+        }
+        // In front for the first minute of the window, out of sight after it (the newest minute is partial).
+        #expect(left.apps.first { $0.name == "Game" }.map { $0.frontShare > 0 && $0.backgroundMinutes >= 3 } == true)
+        #expect(left.findings.contains { $0.kind == .backgroundCPU })
+    }
+
+    @Test func theStopCommandMatchesThisProgramOnly() throws {
+        let odd = "/Users/me/Downloads/a|. (Beta)"
+        let report = try report(minutes: 3, signing: [odd: .unsigned]) { _, _ in ([proc(1, odd), proc(2, self.quiet)], system(front: 2)) }
+        let stop = try #require(report.findings.first { $0.path == odd }?.commands.first { $0.purpose.hasPrefix("Stop") })
+        #expect(stop.command == #"pkill -f '^/Users/me/Downloads/a\|\. \(Beta\)( |$)'"#)
+        // A name with a direction mark looks different from what would be pasted: no command at all.
+        let sneaky = "/Users/me/Downloads/invoice\u{202E}fdp.app"
+        let hidden = try self.report(minutes: 3, signing: [sneaky: .unsigned]) { _, _ in ([proc(1, sneaky), proc(2, self.quiet)], system(front: 2)) }
+        #expect(hidden.findings.first { $0.path == sneaky }?.commands.isEmpty == true)
+    }
+
+    @Test func theReportSaysWhatItLookedAt() throws {
+        let tool = "/opt/homebrew/bin/tool", dock = "/System/Library/CoreServices/Dock.app/Contents/MacOS/Dock"
+        let report = try report(minutes: 3, signing: [tool: .adHoc, dock: .apple]) { _, _ in
+            ([proc(1, self.quiet), proc(2, tool), proc(3, dock)], system(front: 1))
+        }
+        #expect(report.coverage.programs == 3 && report.coverage.apple == 1 && report.coverage.developers == 1 && report.coverage.unidentified == 1)
     }
 
     @Test func pressureAndThermalEpisodesNameTheHeaviestApps() throws {
@@ -831,5 +1019,78 @@ private final class ScriptedProbe: ProcessProbe, SystemProbe, SignatureProbe, @u
         #expect(catalog.knownHelpers.count >= 10)
         #expect(catalog.helper(matching: "/Library/Google/GoogleUpdater/x")?.id == "google-updater")
         #expect(catalog.helper(matching: "/Applications/Safari.app/Contents/MacOS/Safari") == nil)
+    }
+}
+
+@Suite struct LiveHintTests {
+    private typealias Interval = ActivityRecorder.Interval
+
+    private func samples(_ count: Int, key: String, load: Double, front: Bool = false, configure: (inout Interval) -> Void = { _ in }) -> [Interval] {
+        (0..<count).map { _ in
+            var sample = Interval(seconds: 5)
+            sample.busiest = [.init(key: key, load: load, isFront: front), .init(key: "/Applications/Quiet.app/Contents/MacOS/Quiet", load: 0.05, isFront: true)]
+            configure(&sample)
+            return sample
+        }
+    }
+
+    private func hints() throws -> LiveHints {
+        var hints = LiveHints(catalog: try WatchCatalog.bundled())
+        hints.signing = { $0.hasPrefix("/System/") ? .apple : .unsigned }
+        return hints
+    }
+
+    @Test func aBusyPartOfMacOSIsExplainedAsItHappens() throws {
+        let media = "/System/Library/PrivateFrameworks/MediaAnalysis.framework/Versions/A/mediaanalysisd"
+        let hint = try #require(try hints().hints(samples(48, key: media, load: 2.1)).first)
+        #expect(hint.title == "mediaanalysisd keeps 2.1 cores busy for 4 min" && hint.tone == .warning)
+        #expect(hint.detail.contains("Visual Look Up") && hint.detail.contains("plugged in"))
+        // Not yet a minute of it, or not much: nothing to say.
+        #expect(try hints().hints(samples(8, key: media, load: 2.1)).isEmpty)
+        #expect(try hints().hints(samples(48, key: media, load: 0.3)).isEmpty)
+    }
+
+    @Test func theAppInFrontIsTheUsersOwnAndStrangersSayWhoTheyAre() throws {
+        let game = "/Applications/Game.app/Contents/MacOS/Game"
+        #expect(try hints().hints(samples(20, key: game, load: 1.3, front: true)).first?.detail.contains("your own use") == true)
+        let tool = "/Users/me/bin/miner"
+        let stranger = try #require(try hints().hints(samples(16, key: tool, load: 0.9)).first)
+        #expect(stranger.title == "miner keeps 90% of a core busy", "\(stranger.title)")
+        #expect(stranger.detail.contains("not signed"), "\(stranger.detail)")
+    }
+
+    @Test func aBorrowedNameGetsNoReassurance() throws {
+        let fake = "/Users/me/Library/Application Support/x/mdworker_shared"
+        let hint = try #require(try hints().hints(samples(16, key: fake, load: 1.5)).first)
+        #expect(!hint.detail.contains("Spotlight") && hint.detail.contains("not signed"))
+        let tool = "/Library/Developer/CommandLineTools/usr/bin/clang"
+        var signed = try hints()
+        signed.signing = { _ in .apple }
+        #expect(signed.hints(samples(16, key: tool, load: 1.5)).first?.detail.contains("tool from Apple") == true)
+    }
+
+    @Test func aBuildRunFromTheAppInFrontIsTheUsersOwn() {
+        let terminal = "/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal"
+        let clang = "/Library/Developer/CommandLineTools/usr/bin/clang"
+        var recorder = ActivityRecorder(startedAt: t0)
+        for step in 0...2 {
+            let seconds = Double(step) * 5
+            var sample = SystemSample()
+            sample.frontmostPID = 1
+            _ = recorder.ingest(time: t0 + seconds, processes: [
+                ProcessSample(pid: 1, parentPID: 1, startTime: t0.timeIntervalSince1970 - 100, name: "Terminal", path: terminal, cpuTime: 0, residentBytes: 1),
+                ProcessSample(pid: 2, parentPID: 1, startTime: t0.timeIntervalSince1970 - 100, name: "zsh", path: "/bin/zsh", cpuTime: 0, residentBytes: 1),
+                ProcessSample(pid: 3, parentPID: 2, startTime: t0.timeIntervalSince1970 - 100, name: "clang", path: clang,
+                              cpuTime: UInt64(seconds * 1.5e9), residentBytes: 1),
+            ].map { var process = $0; if process.pid == 2 { process.parentPID = 1 }; return process }, system: sample)
+        }
+        // zsh's parent is launchd here, so clang reaches Terminal only if attribution follows the chain.
+        #expect(recorder.lastInterval.busiest.first?.key == clang)
+    }
+
+    @Test func heatAndShortMemoryAreSaidAtOnce() throws {
+        let hot = try hints().hints(samples(2, key: "/x", load: 0.1) { $0.thermalState = 2; $0.memoryPressure = 2 })
+        #expect(hot.map(\.title) == ["The Mac is hot and slowing itself down", "Memory is getting short"])
+        #expect(try hints().hints([]).isEmpty)
     }
 }

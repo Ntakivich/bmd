@@ -20,6 +20,17 @@ public struct WatchCatalog: Codable, Sendable {
         public var switchesPerSecond: Double
         public var switchStormMaxCPUPercent: Double
         public var rosettaCPUSeconds: Double
+        /// Minutes out of sight after which an app that was also in front answers for its background work.
+        public var backgroundMinutes: Int
+        public var partlyBackgroundCPUPercent: Double
+        public var partlyBackgroundAttentionPercent: Double
+        /// A part of macOS is mentioned when it was this busy on average, and did at least this much
+        /// work: two cores for a minute and a half count as much as half a core for six.
+        public var systemBusyCPUPercent: Double
+        public var systemBusyCPUSeconds: Double
+        /// Right now, a program is pointed out when it keeps this much of a core busy for this long.
+        public var busyNowPercent: Double
+        public var busyNowSeconds: Double
         public var helperProcesses: Int
         public var helperMemoryMB: Double
         /// Rate-based findings need at least this much observation to mean anything.
@@ -41,6 +52,12 @@ public struct WatchCatalog: Codable, Sendable {
         public var tip: String
     }
 
+    /// A part of macOS that is sometimes busy for long, and why.
+    public struct SystemWorker: Codable, Sendable {
+        public var match: String
+        public var advice: String
+    }
+
     public var version: Int
     public var thresholds: Thresholds
     /// What to do about each kind of finding.
@@ -49,6 +66,7 @@ public struct WatchCatalog: Codable, Sendable {
     public var checks: [String: String]
     public var knownHelpers: [KnownHelper]
     public var appTips: [AppTip]
+    public var systemWorkers: [SystemWorker]
 
     public static func bundled() throws -> WatchCatalog {
         guard let url = CoreResources.url("watch-rules", "json") else {
@@ -75,6 +93,9 @@ public struct WatchCatalog: Codable, Sendable {
         for tip in appTips where tip.tip.isEmpty || tip.match.isEmpty || tip.match.contains(where: { $0.count < 4 }) {
             throw RuleCatalog.ValidationError.invalid(rule: tip.match.first ?? "?", reason: "app tip needs text and fragments of 4+ characters")
         }
+        for worker in systemWorkers where worker.advice.isEmpty || worker.match.count < 4 {
+            throw RuleCatalog.ValidationError.invalid(rule: worker.match, reason: "system worker needs advice and a name of 4+ characters")
+        }
         var seen = Set<String>()
         for helper in knownHelpers {
             guard seen.insert(helper.id).inserted else { throw RuleCatalog.ValidationError.duplicateID(helper.id) }
@@ -87,11 +108,14 @@ public struct WatchCatalog: Codable, Sendable {
         }
     }
 
-    func tip(for paths: [String]) -> String? {
+    public func tip(for paths: [String]) -> String? {
         appTips.first { tip in tip.match.contains { fragment in paths.contains { $0.contains(fragment) } } }?.tip
     }
 
-    func helper(matching text: String) -> KnownHelper? { HelperMatcher(self).helper(in: text) }
+    /// By exact name: a prefix would let `birdwatch` pass for `bird`.
+    public func systemWorker(_ name: String) -> SystemWorker? { systemWorkers.first { name == $0.match } }
+
+    public func helper(matching text: String) -> KnownHelper? { HelperMatcher(self).helper(in: text) }
 }
 
 /// Looks for many fragments in many texts. Compares bytes: going through `String.contains`

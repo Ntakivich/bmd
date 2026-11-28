@@ -24,17 +24,59 @@ public struct BuildIdentity: Sendable, Equatable {
     }
 }
 
+/// Whether Full Disk Access is on. macOS has no call that says so; Apple's advice is to try
+/// what the switch unlocks. One file is not enough: macOS 27 no longer keeps the TCC database
+/// where every app used to look, and a path that is gone says nothing either way. Several
+/// places are tried, all of which refuse silently: none of them ever causes a dialog.
 public enum FullDiskAccessProbe {
-    public enum State: Sendable, Equatable { case on, off, unknown }
+    public enum State: Sendable, Equatable { case on, off, partial, unknown }
 
-    /// Opens (and closes) a file only Full Disk Access unlocks. It never causes a dialog.
-    /// Inside the sandbox the answer means something only once the folder was granted.
-    public static func check(homePath: String) -> State {
-        let fd = open(homePath + "/Library/Application Support/com.apple.TCC/TCC.db", O_RDONLY)
-        if fd >= 0 {
-            close(fd)
-            return .on
+    public struct Result: Sendable, Equatable {
+        public var opened = 0
+        public var refused = 0
+
+        public init(opened: Int = 0, refused: Int = 0) {
+            self.opened = opened
+            self.refused = refused
         }
-        return errno == EPERM || errno == EACCES ? .off : .unknown
+
+        public var tried: Int { opened + refused }
+
+        /// Most places open: on. One that stays shut (a data vault, a security tool) does not
+        /// change that. From macOS 27.3 a person can allow single folders: that is `partial`.
+        public var state: State {
+            if tried == 0 { return .unknown }
+            if opened == 0 { return .off }
+            return opened * 2 > tried ? .on : .partial
+        }
+    }
+
+    private static let homePlaces = [
+        "Library/Safari", "Library/Mail", "Library/Messages", "Library/Cookies", "Library/Application Support/com.apple.TCC/TCC.db",
+    ]
+    private static let systemPlaces = ["/Library/Preferences/com.apple.TimeMachine.plist", "/Library/Application Support/com.apple.TCC/TCC.db"]
+
+    /// Opens (and closes) places only Full Disk Access unlocks.
+    /// Inside the sandbox the answer means something only once the folder was granted.
+    ///
+    /// - Parameter wholeDisk: the grant covers the system's own folders too, not just the home folder.
+    public static func check(homePath: String, wholeDisk: Bool = true) -> Result {
+        var paths = homePlaces.map { homePath + "/" + $0 }
+        if wholeDisk { paths += systemPlaces }
+        return check(paths: paths)
+    }
+
+    static func check(paths: [String]) -> Result {
+        var result = Result()
+        for path in paths {
+            let fd = open(path, O_RDONLY)
+            if fd >= 0 {
+                close(fd)
+                result.opened += 1
+            } else if errno == EPERM || errno == EACCES {
+                result.refused += 1
+            }
+        }
+        return result
     }
 }

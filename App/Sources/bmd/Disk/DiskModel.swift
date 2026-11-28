@@ -68,6 +68,24 @@ final class DiskModel {
     /// Owner groups opened to show their items.
     var expandedOwners = Set<String>()
     var isConfirmingTrash = false
+    /// What the confirmation is about when it is not the selection (a row's own TRASH button),
+    /// so that cancelling leaves the person's ticks as they were.
+    private(set) var trashTargets: [DiskFinding]?
+    /// Reopening bmd ends a running WATCH session; set by the app.
+    @ObservationIgnored var isWatching: () -> Bool = { false }
+
+    /// Asks before moving `targets` (or the selection) to the Trash.
+    func confirmTrash(_ targets: [DiskFinding]? = nil) {
+        trashTargets = targets
+        isConfirmingTrash = true
+    }
+
+    func cancelTrash() {
+        isConfirmingTrash = false
+        trashTargets = nil
+    }
+
+    var findingsToTrash: [DiskFinding] { trashTargets ?? selectedFindings }
     var trashSummary: TrashSummary?
 
     /// What grew since an earlier scan of the same folder.
@@ -337,6 +355,7 @@ final class DiskModel {
     func trash(_ targets: [DiskFinding]) {
         guard let root = grantedPath, !targets.isEmpty else { return }
         isConfirmingTrash = false
+        trashTargets = nil
         let paths = targets.map(\.path)
         let sizes = Dictionary(targets.map { ($0.path, $0.size) }, uniquingKeysWith: { first, _ in first })
         let pathGuard = PathGuard(homePath: SystemInfo.realHomePath, appBundlePath: Bundle.main.bundlePath)

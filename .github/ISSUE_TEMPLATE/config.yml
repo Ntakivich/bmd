@@ -3,3 +3,6 @@ contact_links:
   - name: Security problem
     url: https://github.com/Ntakivich/bmd/security/advisories/new
     about: Please report it privately, not as an issue.
+  - name: Other questions
+    url: https://github.com/Ntakivich/bmd/blob/main/CONTRIBUTING.md#issues
+    about: How to reach the maintainer by email.

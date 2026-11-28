@@ -12,7 +12,9 @@ On macOS 14, steps 2 and 3 are shorter: right-click the app, choose **Open**, th
 ## Two switches, then no more questions
 
 1. In bmd press **PICK DISK**, then **Grant Access**.
-2. Press **OPEN SETTINGS** and switch on **bmd** under Full Disk Access. Not in the list? Press **SHOW bmd** and drag it in from Finder. Then press **REOPEN bmd**.
+2. Press **OPEN SETTINGS** and switch on **bmd** under Full Disk Access. Not in the list? Press **+** there and pick bmd (**SHOW bmd** shows where it is). Then press **REOPEN bmd**. The step turns green once macOS really opens protected places to bmd.
+
+From macOS 27.3, Apple says, the dialog can offer to allow single folders instead. bmd can work with that, but then macOS asks about the other places during a scan; for no questions choose Full Disk Access.
 
 macOS does not let an installer do this for you. If bmd asks again after an update although the switch is on, remove bmd from the list with the minus button and add it again.
 

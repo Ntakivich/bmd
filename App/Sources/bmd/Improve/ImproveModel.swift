@@ -19,12 +19,16 @@ final class ImproveModel {
     private(set) var errorMessage: String?
     var tab: Tab = .todo
     var expanded: String?
+    var showsHardest = false
     /// Advice put off, by id, until the date.
     private(set) var snoozed: [String: Date]
     /// Settings the user has ticked off, by id.
     private(set) var checked: [String: Date]
 
     @ObservationIgnored private var pending = false
+    /// What calls that arrived during a refresh asked for, carried into the pass after it.
+    @ObservationIgnored private var pendingByHand = false
+    @ObservationIgnored private var pendingCompletions: [(Bool) -> Void] = []
     @ObservationIgnored private var voice: MonsterVoice?
     @ObservationIgnored private var links: [String: String] = [:]
     private static let snoozeKey = "improve.snoozed", checkedKey = "improve.checked"
@@ -99,7 +103,12 @@ final class ImproveModel {
     ///   - byHand: says afterwards what changed, so that a press is never without an answer.
     ///   - completion: told whether there is advice that was not there before.
     func refresh(watch: WatchModel, byHand: Bool = false, completion: ((Bool) -> Void)? = nil) {
-        guard !isRefreshing else { pending = true; return }
+        guard !isRefreshing else {
+            pending = true
+            pendingByHand = pendingByHand || byHand
+            if let completion { pendingCompletions.append(completion) }
+            return
+        }
         isRefreshing = true
         let before = report
         let checked = checked
@@ -139,11 +148,15 @@ final class ImproveModel {
             }
             updatedAt = Date()
             isRefreshing = false
-            refreshNote = byHand ? Self.note(from: before, to: report) : nil
+            // An automatic pass leaves the answer to the last press alone.
+            if byHand { refreshNote = Self.note(from: before, to: report) }
             completion?(!Set(report?.advice.map(\.id) ?? []).isSubset(of: before?.advice.map(\.id) ?? []))
             if pending {
+                let byHand = pendingByHand, completions = pendingCompletions
                 pending = false
-                refresh(watch: watch)
+                pendingByHand = false
+                pendingCompletions = []
+                refresh(watch: watch, byHand: byHand) { hasNews in completions.forEach { $0(hasNews) } }
             }
         }
     }

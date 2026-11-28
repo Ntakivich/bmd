@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "thresholds": {
     "heavyRank": 10,
     "heavyCPUPercent": 2,
@@ -17,7 +17,14 @@
     "minimumSessionSeconds": 120,
     "backgroundMemoryMB": 500,
     "maxFindings": 10,
-    "topApps": 5
+    "topApps": 5,
+    "backgroundMinutes": 5,
+    "partlyBackgroundCPUPercent": 15,
+    "partlyBackgroundAttentionPercent": 50,
+    "systemBusyCPUPercent": 25,
+    "systemBusyCPUSeconds": 180,
+    "busyNowPercent": 50,
+    "busyNowSeconds": 60
   },
   "advice": {
     "unverifiedHeavy": "This is expected for tools you installed yourself (Homebrew, npm, your own builds). If you do not recognise it, find out what installed it before keeping it.",
@@ -38,7 +45,9 @@
     "appleLookalike": "A program that uses Apple's naming without Apple's signature deserves a close look. Do not grant it any permissions it asks for; find out what installed it, and remove it if you cannot explain it.",
     "scriptLaunchItem": "Legitimate apps almost always start a real program, not a script typed into the item, so treat this as suspicious until you know where it came from. If you do not recognise it, stop it and move the file to the Trash (see below), then change the passwords you use in your browser: this is how most Mac password stealers stay on a Mac.",
     "scriptEngine": "If you set up a scheduled script or a service yourself, this is expected. Otherwise look through the background items for the one that runs it; a script started by the system that you did not set up deserves a close look.",
-    "newLaunchItem": "Apps add these when you install them or turn on an option such as \"open at login\". If it appeared without you installing anything, find out what it is before keeping it."
+    "newLaunchItem": "Apps add these when you install them or turn on an option such as \"open at login\". If it appeared without you installing anything, find out what it is before keeping it.",
+    "vendorLookalike": "Background items borrow well-known names to look at home. If the company's app is installed, reinstall it from its own site: that puts the real item back. If it is not, or you cannot explain this item, stop it and move the file to the Trash (see below).",
+    "systemBusy": "This is part of macOS and usually finishes by itself. If it stays busy for days, restart the Mac and install waiting updates."
   },
   "knownHelpers": [
     {
@@ -207,7 +216,9 @@
     "appleLookalike": "In Terminal, `codesign -dv` followed by its path shows who really signed it. Genuine Apple components are signed by Apple and live in /System, /usr or /Library/Apple. To see what it is allowed to use, open System Settings > Privacy & Security and look for it under Camera, Microphone, Screen & System Audio Recording, Accessibility, Input Monitoring and Full Disk Access.",
     "scriptLaunchItem": "Press SHOW IN FINDER to see the settings file, and run the first command below to read the whole script. Search the web for its label. System Settings > General > Login Items & Extensions lists background items by the app that added them.",
     "scriptEngine": "In Terminal, `launchctl list | grep -v com.apple` lists the background items loaded for you. Their settings files are in ~/Library/LaunchAgents, /Library/LaunchAgents and /Library/LaunchDaemons; look for one whose program is this script engine.",
-    "newLaunchItem": "Press SHOW IN FINDER to see the settings file and run the first command below to see what it starts. System Settings > General > Login Items & Extensions shows which app it belongs to."
+    "newLaunchItem": "Press SHOW IN FINDER to see the settings file and run the first command below to see what it starts. System Settings > General > Login Items & Extensions shows which app it belongs to.",
+    "vendorLookalike": "Press SHOW IN FINDER and open the file in TextEdit to see what it runs. In Terminal, `codesign -dv --verbose=2` followed by that program's path shows who signed it; the company's own programs name it under Authority.",
+    "systemBusy": "Open Activity Monitor, CPU tab, and see whether it is still busy. Work of this kind comes in waves: after an update, an import or a large copy."
   },
   "appTips": [
     {
@@ -351,6 +362,48 @@
         "installd"
       ],
       "tip": "macOS is downloading or installing an update."
+    }
+  ],
+  "systemWorkers": [
+    {
+      "match": "Web pages (WebKit)",
+      "advice": "A web page is doing the work. In Activity Monitor the processes are listed by site: close the tab that is busy, or look for video, animation or a page that reloads itself. Content blockers help with heavy advertising."
+    },
+    {
+      "match": "photoanalysisd",
+      "advice": "Photos is looking for faces, scenes and objects in your pictures. It is meant to work while the Mac is on power and idle, and stops when it is through: leave the Mac plugged in, lid open, overnight after a large import. If it runs on battery for days, restart the Mac."
+    },
+    {
+      "match": "mediaanalysisd",
+      "advice": "macOS is analysing photos and videos so that search, Visual Look Up and Live Text can find what is in them. It works mainly while the Mac is on power, after an update or after many new pictures, and stops when it is through. Leave the Mac plugged in, lid open, for a night and it usually finishes. If it stays this busy on battery day after day, it may be stuck: restart the Mac and keep macOS up to date."
+    },
+    {
+      "match": "mdworker_shared",
+      "advice": "Spotlight is indexing new or changed files. It ends by itself. If it never does, a folder that changes all the time (builds, node_modules) is worth excluding in System Settings > Spotlight > Search Privacy."
+    },
+    {
+      "match": "bird",
+      "advice": "iCloud Drive is syncing. A large or constantly changing folder in iCloud Drive keeps it busy; Finder shows what is still moving."
+    },
+    {
+      "match": "cloudd",
+      "advice": "iCloud is syncing. It settles once everything is uploaded; Photos and iCloud Drive show what is left."
+    },
+    {
+      "match": "fileproviderd",
+      "advice": "A cloud storage folder (iCloud Drive, Dropbox, OneDrive, Google Drive) is syncing. Its app shows what is still moving."
+    },
+    {
+      "match": "suggestd",
+      "advice": "Siri is reading new messages and documents for its suggestions. It ends by itself."
+    },
+    {
+      "match": "VTDecoderXPCService",
+      "advice": "A video is playing, perhaps in a tab you are not looking at. Pause or close it."
+    },
+    {
+      "match": "corespotlightd",
+      "advice": "Spotlight is indexing what apps hand it (mail, messages, notes, photos). It ends by itself, often after an update or a large import."
     }
   ]
 }

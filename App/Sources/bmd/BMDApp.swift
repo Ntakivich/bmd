@@ -28,6 +28,7 @@ final class AppModel {
         disk.onScanSummary = { [weak self] in self?.newEvidence() }
         watch.onSessionFinished = { [weak self] in self?.newEvidence() }
         watch.onMinuteStored = { [weak self] in self?.newMinute($0) }
+        disk.isWatching = { [weak self] in self?.watch.isRunning ?? false }
     }
 
     /// Once, when the app starts: the mood for the header, and the apps installed now (so that
@@ -81,6 +82,9 @@ final class AppModel {
         case .openWatchSession(let id):
             section = .watch
             watch.open(sessionID: id)
+        case .showLive:
+            section = .watch
+            watch.showHome()
         case .openSettings(_, let url):
             if let url = URL(string: url) { NSWorkspace.shared.open(url) }
         case .openApp(_, let path):
@@ -94,6 +98,8 @@ final class AppModel {
 struct RootView: View {
     @Bindable var model: AppModel
     var delegate: AppDelegate?
+    /// Taller only for design snapshots of long pages.
+    var height: CGFloat = 760
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -119,11 +125,14 @@ struct RootView: View {
             switch model.section {
             case .disk: DiskView(model: model.disk, checksLive: model.autoRefresh)
             case .watch: WatchView(model: model.watch)
-            case .improve: ImproveView(model: model.improve, perform: model.perform, refresh: { model.refreshImprove(byHand: true) })
+            case .improve:
+                ImproveView(model: model.improve, perform: model.perform, refresh: { model.refreshImprove(byHand: true) }, watch: model.watch)
             }
         }
         .padding(20)
-        .frame(width: 680, height: 760)
+        // Shorter on small screens or with larger text: every page scrolls or has room to give.
+        .frame(width: 680)
+        .frame(minHeight: 560, idealHeight: height, maxHeight: height)
         .background(Theme.background)
         .foregroundStyle(Theme.text)
         .preferredColorScheme(.dark)
@@ -192,7 +201,7 @@ struct MenuContent: View {
         Divider()
         // History is always here: the newest few reports, one click away.
         if let hp = model.improve.hp {
-            Button("Health: \(hp) of 100…") {
+            Button("Health: \(hp) of 100") {
                 model.section = .improve
                 openWindow(id: "main")
                 NSApp.activate(ignoringOtherApps: true)
@@ -207,7 +216,7 @@ struct MenuContent: View {
             }
         }
         if model.watch.history.isEmpty { Text("No sessions yet") }
-        Button("All Sessions…") { reveal { model.watch.showHub() } }
+        Button("All Sessions") { reveal { model.watch.showHub() } }
         Divider()
         Button("Quit bmd") { NSApp.terminate(nil) }
     }

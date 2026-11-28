@@ -30,6 +30,25 @@ public struct WatchDigest: Sendable, Equatable {
     public var memoryHogs: [AppLoad]
     /// Average load of every measured app worth mentioning, for "compared with usual".
     public var apps: [AppLoad]
+    /// Shares of the whole Mac, 0…1.
+    public var averageCPU = 0.0, peakCPU = 0.0, averageMemory = 0.0, peakMemory = 0.0
+    public var averageGPU: Double?
+    public var peakGPU: Double?
+    /// Minutes with nearly every core busy.
+    public var saturatedMinutes = 0
+    /// Minutes in which the Mac was warm, not yet slowing down.
+    public var warmMinutes = 0
+    /// Parts of macOS that kept the Mac busy, with what they were doing.
+    public var systemBusy: [SystemLoad] = []
+    public struct SystemLoad: Sendable, Equatable {
+        public var name: String
+        /// Percent of one core.
+        public var cpu: Double
+        public var why: String
+    }
+    /// The app that used the most energy, and its share.
+    public var topApp: String?
+    public var topAppShare = 0.0
 
     public init(report: WatchReport, backgroundCPU: Double = 2) {
         sessionID = report.session.id
@@ -42,10 +61,30 @@ public struct WatchDigest: Sendable, Equatable {
         thermalMinutes = report.series.thermal.filter { $0 >= 2 }.count
         (batteryDropPerHour, batteryMinutes) = Self.drain(report.series)
         findings = report.findings + report.systemNotes
+        averageCPU = report.averageCPU
+        peakCPU = report.peakCPU
+        averageMemory = report.averageMemory
+        peakMemory = report.peakMemory
+        averageGPU = report.averageGPU
+        peakGPU = report.peakGPU
+        saturatedMinutes = report.series.cpu.filter { $0 >= 0.85 }.count
+        warmMinutes = report.series.thermal.filter { $0 == 1 }.count
+        let busy = report.signals.filter { $0.kind == .systemBusy }
+        systemBusy = report.apps.compactMap { app in
+            busy.first { $0.subject == app.id }.map { SystemLoad(name: app.name, cpu: app.averageCPU, why: $0.advice) }
+        }
+        topApp = report.apps.first?.name
+        topAppShare = report.apps.first?.energyShare ?? 0
         let measured = report.apps.filter(\.hasMetrics)
-        background = measured
-            .filter { $0.frontShare == 0 && $0.signing != .apple && $0.averageCPU >= backgroundCPU }
-            .map { AppLoad(name: $0.name, path: $0.id, cpu: $0.averageCPU, memory: $0.averageMemory) }
+        let partly = Set(report.signals.filter { $0.kind == .backgroundCPU }.map(\.subject))
+        let minuteCount = Double(max(minutes, 1))
+        background = measured.compactMap { app in
+            guard app.signing != .apple else { return nil }
+            // What an app did while it was not in front, averaged over the whole session.
+            let cpu = app.frontShare == 0 ? app.averageCPU
+                : partly.contains(app.id) ? app.backgroundCPU * Double(app.backgroundMinutes) / minuteCount : 0
+            return cpu >= backgroundCPU ? AppLoad(name: app.name, path: app.id, cpu: cpu, memory: app.averageMemory) : nil
+        }
         memoryHogs = measured.sorted { $0.averageMemory > $1.averageMemory }.prefix(3)
             .map { AppLoad(name: $0.name, path: $0.id, cpu: $0.averageCPU, memory: $0.averageMemory) }
         apps = measured.filter { $0.averageCPU >= 0.5 || $0.averageMemory >= 200 << 20 }
@@ -163,6 +202,8 @@ public enum AdviceAction: Sendable, Hashable {
     case openApp(label: String, path: String)
     case copy(label: String, command: String)
     case openWatchSession(Int64)
+    /// The running session's live view.
+    case showLive
 
     public var label: String {
         switch self {
@@ -178,6 +219,7 @@ public enum AdviceAction: Sendable, Hashable {
             }
         case .openSettings(let label, _), .openApp(let label, _), .copy(let label, _): label
         case .openWatchSession: "OPEN REPORT"
+        case .showLive: "LIVE VIEW"
         }
     }
 }
@@ -265,6 +307,8 @@ public struct HealthReport: Sendable, Equatable {
     public var data = DataStatus()
     /// What an earlier session saw and the last one did not. Not part of the score.
     public var earlier: [EarlierItem] = []
+    /// The most demanding session of the last week, and how the Mac took it. Not part of the score.
+    public var hardest: HardSession?
 
     public struct DataStatus: Sendable, Equatable {
         public var lastScan: Date?
@@ -297,6 +341,30 @@ public struct HealthReport: Sendable, Equatable {
         self.areas = areas
         self.advice = advice
         self.basis = basis
+    }
+}
+
+/// A demanding session and how the Mac took it. Using a Mac hard is not a fault, so this does
+/// not change the score; it shows that the load was seen and whether there was room to spare.
+public struct HardSession: Sendable, Equatable {
+    public enum Outcome: String, Sendable { case coped, warm, hot, shortOfMemory }
+
+    public var sessionID: Int64
+    public var date: Date
+    public var activeSeconds: Double
+    public var outcome: Outcome
+    /// `Mostly AFKJourney (71% of the energy). CPU 21% on average, 69% at most; …`
+    public var load: String
+    /// `The Mac coped: it stayed cool and memory was never short.`
+    public var verdict: String
+
+    public init(sessionID: Int64, date: Date, activeSeconds: Double, outcome: Outcome, load: String, verdict: String) {
+        self.sessionID = sessionID
+        self.date = date
+        self.activeSeconds = activeSeconds
+        self.outcome = outcome
+        self.load = load
+        self.verdict = verdict
     }
 }
 
@@ -403,14 +471,14 @@ public struct HealthEngine: Sendable {
         "scan.none", "scan.stale", "scan.quiet", "watch.none", "watch.stale", "watch.more",
         "disk.low", "disk.safe", "disk.leftovers", "disk.unused", "disk.duplicates", "disk.spotlight",
         "memory.pressure", "memory.browser", "memory.leak", "system.uptime",
-        "cpu.background", "cpu.thermal", "cpu.respawn", "cpu.rosetta",
+        "cpu.background", "cpu.system", "cpu.webpages", "cpu.thermal", "cpu.respawn", "cpu.rosetta",
         "battery.health", "battery.drain", "energy.helpers",
         "security.suspicious", "background.orphaned", "background.many", "background.new",
     ]
     static let settingsNames = ["loginItems", "battery", "spotlight", "storage"]
     static let suspiciousKinds: Set<WatchFinding.Kind> = [
         .unverified, .unverifiedHeavy, .unusualLocation, .hiddenProgram, .appleLookalike, .scriptLaunchItem, .scriptEngine,
-        .unknownLaunchItem,
+        .unknownLaunchItem, .vendorLookalike,
     ]
     static let activityMonitor = "/System/Applications/Utilities/Activity Monitor.app"
 
@@ -433,7 +501,7 @@ public struct HealthEngine: Sendable {
         // pulled towards a neutral value in proportion to how little was seen.
         let evidence = min(picture.minutes / enoughWatchMinutes, 1)
         let activityIDs: Set<String> = ["memory.pressure", "memory.browser", "memory.leak", "cpu.background", "cpu.thermal", "cpu.respawn",
-                                        "cpu.rosetta", "battery.drain", "energy.helpers"]
+                                        "cpu.rosetta", "cpu.system", "cpu.webpages", "battery.drain", "energy.helpers"]
         func shrink(_ score: Double) -> Double { 80 + (score - 80) * max(evidence, 0.2) }
 
         func add(
@@ -561,6 +629,15 @@ public struct HealthEngine: Sendable {
                 actions: [.openWatchSession(hot.sessionID), .openApp(label: "OPEN ACTIVITY MONITOR", path: Self.activityMonitor)],
                 basis: "Last on \(Self.day(hot.date))")
         }
+        // Parts of macOS hard at work: nothing to remove, but the reason for a busy, warm Mac.
+        if let last = watches.first, let busiest = last.systemBusy.max(by: { $0.cpu < $1.cpu }) {
+            let others = last.systemBusy.filter { $0.name != busiest.name }.map(\.name)
+            add(busiest.name == ProgramNames.webPages ? "cpu.webpages" : "cpu.system", busiest.cpu >= 100 ? .medium : .low, .cpu,
+                ["name": busiest.name, "cores": Format.cores(busiest.cpu)],
+                actions: [.openApp(label: "OPEN ACTIVITY MONITOR", path: Self.activityMonitor), .openWatchSession(last.sessionID)],
+                steps: [busiest.why] + (others.isEmpty ? [] : ["Also busy: \(Self.list(others))."]),
+                basis: "WATCH session of \(Self.stamp(last.date))")
+        }
         let respawning = open(.respawnLoop, titles: true)
         if let respawning { add("cpu.respawn", .medium, .cpu, ["apps": Self.list(respawning.names)], basis: respawning.basis) }
         if let rosetta = open(.rosetta, titles: true) {
@@ -635,27 +712,43 @@ public struct HealthEngine: Sendable {
         }
         // Memory: time spent under pressure while watched; without WATCH, only the pressure right now.
         if !watches.isEmpty {
-            let score = shrink(100 - 120 * pressureShare - 500 * criticalShare - (leaks == nil ? 0 : 10))
+            // Swap by itself is normal; more of it than half the memory means the Mac is overcommitted.
+            let swapped = snapshot.memoryTotal > 0 && snapshot.swapUsed > snapshot.memoryTotal / 2
+            let seconds = max(picture.total(\.activeSeconds), 1)
+            let used = picture.total { $0.averageMemory * $0.activeSeconds } / seconds
+            let usedPeak = picture.watches.map(\.peakMemory).max() ?? 0
+            let score = shrink(100 - 120 * pressureShare - 500 * criticalShare - (leaks == nil ? 0 : 10)
+                               - (swapped ? 10 : 0) - (used >= 0.9 ? 10 : 0))
+            let usedText = usedPeak > 0 ? ", \(Format.percent(used * 100)) used (\(Format.percent(usedPeak * 100)) at most)" : ""
             areas.append(HealthArea(kind: .memory, score: Self.clamp(score),
-                                    note: pressureShare < 0.005 ? "No memory pressure lately" : "Under pressure \(max(Int((pressureShare * 100).rounded()), 1))% of the time lately"))
+                                    note: pressureShare == 0 ? "Never short\(usedText)" : "Under pressure \(max(Int((pressureShare * 100).rounded()), 1))% of the time lately"))
         } else {
             let score: Double = snapshot.memoryPressure >= 4 ? 30 : snapshot.memoryPressure >= 2 ? 65 : 90
             areas.append(HealthArea(kind: .memory, score: Self.clamp(score), note: "Right now only; run WATCH for a real picture"))
         }
         if !watches.isEmpty {
             let load = background.reduce(0) { $0 + $1.cpu }
-            let score = shrink(100 - 2 * load - 300 * thermalShare - 10 * Double(respawning?.names.count ?? 0))
+            let saturatedShare = picture.total { Double($0.saturatedMinutes) } / totalMinutes
+            let warmShare = picture.total { Double($0.warmMinutes) } / totalMinutes
+            let score = shrink(100 - 2 * load - 300 * thermalShare - 60 * saturatedShare - 15 * warmShare
+                               - 10 * Double(respawning?.names.count ?? 0))
+            let seconds = max(picture.total(\.activeSeconds), 1)
+            let busy = picture.total { $0.averageCPU * $0.activeSeconds } / seconds
+            let busyPeak = picture.watches.map(\.peakCPU).max() ?? 0
+            let busyText = busyPeak > 0 ? "\(Format.percent(busy * 100)) busy (\(Format.percent(busyPeak * 100)) at most), " : ""
+            let heat = thermalShare > 0 ? "got hot" : warmShare > 0 ? "warm at times" : "cool"
             areas.append(HealthArea(kind: .cpu, score: Self.clamp(score),
-                                    note: load < 1 ? "Little background work lately" : "\(Format.percent(load)) CPU in the background lately"))
+                                    note: busyText + (load >= 1 ? "\(Format.cores(load)) in background" : heat)))
         } else {
             areas.append(HealthArea(kind: .cpu, score: nil, note: "Needs a WATCH session"))
         }
         if snapshot.hasBattery {
             var score = snapshot.batteryHealth.map { Self.piecewise($0, [(0.5, 10), (0.7, 45), (0.8, 75), (0.9, 100)]) } ?? 90
             if let drain { score -= max(0, drain - 10) * 1.5 }
-            let health = snapshot.batteryHealth.map { "\(Int(($0 * 100).rounded()))% of its original capacity" } ?? "Capacity unknown"
+            let health = snapshot.batteryHealth.map { "\(Int(($0 * 100).rounded()))% of new capacity" } ?? "Capacity unknown"
             areas.append(HealthArea(kind: .battery, score: Self.clamp(score),
-                                    note: health + (snapshot.batteryCycles.map { ", \($0) cycles" } ?? "")))
+                                    note: health + (snapshot.batteryCycles.map { ", \($0) cycles" } ?? "")
+                                        + (drain.map { $0 >= 1 ? ", \(Int($0.rounded()))% an hour" : "" } ?? "")))
         }
         let suspicious = !suspects.isEmpty
         let flagged = earlier.first(where: \.isSuspicious)
@@ -692,6 +785,7 @@ public struct HealthEngine: Sendable {
             watchIsRunning: watches.first?.isRunning == true,
             scanIsStale: (scanAge ?? .infinity) > staleScanDays, scanWasQuiet: lastScan?.quiet == true, watchIsStale: !freshWatch)
         report.earlier = earlier
+        report.hardest = Self.hardest(watches, now: now)
         return report
     }
 
@@ -702,6 +796,45 @@ public struct HealthEngine: Sendable {
         let more = picture.parts.count - 1
         if more > 0 { text += ", filled up to \(Format.duration(picture.minutes * 60)) from the \(more == 1 ? "one" : "\(more)") before" }
         return text
+    }
+
+    /// The most demanding session of the last week, if there was one worth the name.
+    static func hardest(_ watches: [WatchDigest], now: Date) -> HardSession? {
+        func share(_ count: Int, _ watch: WatchDigest) -> Double { Double(count) / Double(max(watch.minutes, 1)) }
+        func strain(_ watch: WatchDigest) -> Double {
+            max(watch.averageCPU, watch.averageGPU ?? 0) + 2 * share(watch.thermalMinutes, watch) + 2 * share(watch.pressureWarningMinutes, watch)
+                + 0.2 * share(watch.warmMinutes, watch)
+        }
+        // A running session is not over yet: its verdict and its report would come too early.
+        let recent = watches.filter { !$0.isRunning && now.timeIntervalSince($0.date) <= 7 * 86_400 && $0.activeSeconds >= 180 }
+        guard let watch = recent.max(by: { strain($0) < strain($1) }),
+              watch.averageCPU >= 0.15 || (watch.averageGPU ?? 0) >= 0.3 || watch.thermalMinutes > 0 || watch.pressureWarningMinutes > 0
+        else { return nil }
+
+        var parts = ["CPU \(Format.percent(watch.averageCPU * 100)) on average, \(Format.percent(watch.peakCPU * 100)) at most"]
+        if let gpu = watch.averageGPU, let peak = watch.peakGPU { parts.append("GPU \(Format.percent(gpu * 100)), \(Format.percent(peak * 100)) at most") }
+        parts.append("memory \(Format.percent(watch.averageMemory * 100)), \(Format.percent(watch.peakMemory * 100)) at most")
+        if let drop = watch.batteryDropPerHour, drop >= 1 { parts.append("battery \(Int(drop.rounded()))% an hour") }
+        let who = watch.topApp.map { "\(watch.topAppShare >= 0.4 ? "Mostly" : "Busiest:") \($0) (\(Format.percent(watch.topAppShare * 100)) of the energy). " } ?? ""
+        func minutes(_ count: Int) -> String { "\(count) minute\(count == 1 ? "" : "s")" }
+
+        let outcome: HardSession.Outcome, verdict: String
+        if watch.thermalMinutes > 0 {
+            outcome = .hot
+            verdict = "The Mac got hot and slowed itself down for \(minutes(watch.thermalMinutes))."
+        } else if watch.pressureWarningMinutes > 0 {
+            outcome = .shortOfMemory
+            verdict = "Memory was short for \(minutes(watch.pressureWarningMinutes))\(watch.pressureCriticalMinutes > 0 ? ", critically at times" : "")."
+        } else if watch.warmMinutes > 0 {
+            outcome = .warm
+            verdict = "The Mac coped: warm for \(minutes(watch.warmMinutes)), never hot enough to slow down."
+        } else {
+            outcome = .coped
+            verdict = "The Mac coped: it stayed cool and memory was never short."
+        }
+        return HardSession(
+            sessionID: watch.sessionID, date: watch.date, activeSeconds: watch.activeSeconds, outcome: outcome,
+            load: who + parts.joined(separator: "; ") + ".", verdict: verdict)
     }
 
     // MARK: - What still holds
@@ -854,6 +987,9 @@ public struct HealthEngine: Sendable {
     }
 
     static func browserTip(for path: String) -> String? {
+        if path == ProgramNames.webPagesID {
+            return "Close tabs you are not using; Activity Monitor lists Safari's tabs by site, so you can see which pages are heavy."
+        }
         if ["Google Chrome", "Microsoft Edge", "Brave Browser", "Chromium", "Vivaldi", "Opera"].contains(where: path.contains) {
             return "Turn on Memory Saver (Settings > Performance) so tabs you are not looking at give their memory back, and check Window > Task Manager for heavy tabs and extensions."
         }

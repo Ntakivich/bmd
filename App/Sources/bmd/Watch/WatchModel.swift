@@ -44,6 +44,17 @@ final class WatchModel {
     private(set) var unseenSession: Int64?
     private(set) var monsterFrame = 0
     private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
+    /// macOS keeps bmd's login item switched off until the person allows it in System Settings.
+    private(set) var loginNeedsApproval = SMAppService.mainApp.status == .requiresApproval
+    /// What is going on right now, said in words; updated with every sample.
+    private(set) var hints: [LiveHint] = []
+    @ObservationIgnored private lazy var hinter: LiveHints? = {
+        guard let catalog = try? WatchCatalog.bundled() else { return nil }
+        var hints = LiveHints(catalog: catalog)
+        let cache = SigningCache()
+        hints.signing = { path in cache.status(path) }
+        return hints
+    }()
     /// How much of the running session the live report covers.
     enum LiveScope: CaseIterable, Identifiable {
         case recent, session
@@ -56,14 +67,30 @@ final class WatchModel {
     private(set) var liveReport: WatchReport?
     private(set) var liveUpdatedAt: Date?
     var liveScope: LiveScope = .recent {
-        didSet { if liveScope != oldValue { refreshLive(force: true) } }
+        didSet {
+            guard liveScope != oldValue else { return }
+            // The old report covers the other scope: better nothing than the wrong one.
+            liveReport = nil
+            refreshLive(force: true)
+        }
+    }
+    /// The samples of the last five minutes, oldest first: what the live charts draw.
+    private(set) var recent: [LivePoint] = []
+    struct LivePoint {
+        var time: Date
+        var interval: ActivityRecorder.Interval
     }
     @ObservationIgnored private var liveBuilding = false
+    @ObservationIgnored private var openRequest = 0
+    /// A session about to be deleted, waiting for the person to confirm.
+    var deleting: SessionRecord?
     @ObservationIgnored private var runningSession: Int64?
 
     var duration: Duration = .hour
     var expandedFinding: String?
     var expandedApp: String?
+    /// The heaviest apps that need no attention are folded away until asked for.
+    var showsAllApps = false
 
     @ObservationIgnored private var store: WatchStore?
     /// Called when a session ends, so IMPROVE can update.
@@ -106,7 +133,10 @@ final class WatchModel {
         isRunning = true
         liveReport = nil
         liveUpdatedAt = nil
+        recent = []
+        hints = []
         storedMinutes = 0
+        errorMessage = nil
         phase = .live
         startAnimation()
 
@@ -128,6 +158,8 @@ final class WatchModel {
                 await finished(id)
             } catch {
                 errorMessage = "Watching could not start: \(error.localizedDescription)"
+                animation?.cancel()
+                self.session = nil
                 isRunning = false
                 phase = .hub
             }
@@ -141,6 +173,12 @@ final class WatchModel {
 
     private func tick(_ status: WatchSession.Status) {
         let interval = status.interval
+        // The closing update repeats the last sample, and the first has nothing to compare with.
+        if interval.seconds > 0, !status.isFinished {
+            recent.append(LivePoint(time: Date(), interval: interval))
+            recent.removeAll { Date().timeIntervalSince($0.time) > 300 }
+            hints = hinter?.hints(recent.map(\.interval)) ?? []
+        }
         let time = Date().formatted(Date.FormatStyle(date: .omitted, time: .standard, locale: Locale(identifier: "en_GB")))
         var line = "> \(time) cpu \(Format.percent(interval.systemLoad * 100)) mem \(Format.bytes(interval.memoryUsed))"
         if let top = interval.topName { line += " top \(top) \(Format.percent(interval.topLoad * 100))" }
@@ -154,9 +192,16 @@ final class WatchModel {
         session = nil
         animation?.cancel()
         isRunning = false
+        hints = []
         sessions = (try? store?.sessions()) ?? []
         onSessionFinished?()
         let built = await buildReport(id)
+        // Building takes a moment; a new session started meanwhile owns the screen now.
+        guard !isRunning else {
+            unseenSession = id
+            hasUnseenAlert = built?.findings.contains { $0.severity == .attention } ?? false
+            return
+        }
         let watching = phase == .live && NSApp.isActive && NSApp.windows.contains { $0.isVisible && $0.canBecomeMain }
         if watching, let built {
             // The user was looking at the live view: go straight to the result.
@@ -174,11 +219,21 @@ final class WatchModel {
         self.report = report
         expandedFinding = nil
         expandedApp = nil
+        showsAllApps = false
         if report.session.id == unseenSession {
             unseenSession = nil
             hasUnseenAlert = false
         }
         phase = .report
+    }
+
+    /// What bmd itself used over the last minute, interface included. One sample would mostly
+    /// show whether the pointer or the scroll wheel moved just then.
+    var ownLoad: Double? {
+        let minute = recent.filter { Date().timeIntervalSince($0.time) <= 65 }
+        let seconds = minute.reduce(0) { $0 + $1.interval.seconds }
+        guard seconds > 0 else { return nil }
+        return minute.reduce(0) { $0 + $1.interval.ownLoad * $1.interval.seconds } / seconds
     }
 
     func showLive() {
@@ -199,7 +254,9 @@ final class WatchModel {
         Task {
             let built = await buildReport(id, lastMinutes: scope.minutes)
             liveBuilding = false
-            guard isRunning, scope == liveScope else { return }
+            // The scope changed while it was being built: build the one now asked for.
+            guard scope == liveScope else { refreshLive(force: true); return }
+            guard isRunning, id == runningSession else { return }
             liveReport = built
             liveUpdatedAt = Date()
         }
@@ -213,8 +270,11 @@ final class WatchModel {
     // MARK: - Reports
 
     func open(_ record: SessionRecord) {
+        openRequest += 1
+        let request = openRequest, from = phase
         Task {
-            if let built = await buildReport(record.id) { show(built) }
+            // Only the last click counts, and only if nothing else was opened in between.
+            if let built = await buildReport(record.id), request == openRequest, phase == from { show(built) }
         }
     }
 
@@ -222,6 +282,7 @@ final class WatchModel {
     var history: [SessionRecord] { sessions.filter { $0.endedAt != nil } }
 
     func delete(_ record: SessionRecord) {
+        deleting = nil
         if record.id == unseenSession {
             unseenSession = nil
             hasUnseenAlert = false
@@ -262,6 +323,7 @@ final class WatchModel {
 
     /// Opens the report of a session by id, if it still exists.
     func open(sessionID: Int64) {
+        if isRunning, sessionID == runningSession { return showLive() }
         if let record = history.first(where: { $0.id == sessionID }) { open(record) } else { showHub() }
     }
 
@@ -283,14 +345,31 @@ final class WatchModel {
 
     // MARK: - Login item
 
+    /// The switch follows what macOS says, never what was asked: a login item the person turned
+    /// off in System Settings stays off until they turn it on there, and `register()` says nothing.
     func setLaunchAtLogin(_ enabled: Bool) {
+        if enabled, SMAppService.mainApp.status == .requiresApproval {
+            SMAppService.openSystemSettingsLoginItems()
+            return
+        }
         do {
             if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            errorMessage = nil
         } catch {
             errorMessage = "Could not change the login setting: \(error.localizedDescription)"
         }
-        launchAtLogin = SMAppService.mainApp.status == .enabled
+        refreshLoginItem()
+        if enabled, loginNeedsApproval { SMAppService.openSystemSettingsLoginItems() }
     }
+
+    /// Read again when bmd comes to the front: the person may have changed it in System Settings.
+    func refreshLoginItem() {
+        let status = SMAppService.mainApp.status
+        launchAtLogin = status == .enabled
+        loginNeedsApproval = status == .requiresApproval
+    }
+
+    func openLoginItems() { SMAppService.openSystemSettingsLoginItems() }
 
     // MARK: - Monster
 
@@ -308,6 +387,7 @@ final class WatchModel {
     func menuSprite(_ mood: HealthMood) -> Sprite {
         if hasUnseenAlert { return Monster.alert }
         let poses = mood == .unknown ? HealthMood.fine.poses : mood.poses
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { return poses[0].sprite }
         return poses[monsterFrame % poses.count].sprite
     }
 
@@ -323,9 +403,11 @@ extension WatchModel {
     /// Puts the model into a given state with sample data, for rendering screens offline.
     func loadSample(
         _ phase: Phase, running: Bool = false, report: WatchReport? = nil, sessions: [SessionRecord] = [],
-        expandedFinding: String? = nil
+        expandedFinding: String? = nil, showsAllApps: Bool = false, expandedApp: String? = nil
     ) {
         self.phase = phase
+        self.showsAllApps = showsAllApps
+        self.expandedApp = expandedApp
         self.report = report
         self.sessions = sessions
         self.expandedFinding = expandedFinding
@@ -335,15 +417,48 @@ extension WatchModel {
         liveUpdatedAt = running && report != nil ? Date().addingTimeInterval(-25) : nil
         unseenSession = sessions.first?.id
         if running {
+            hints = [
+                LiveHint(tone: .warning, title: "mediaanalysisd keeps 2.1 cores busy for 4 min",
+                         detail: (try? WatchCatalog.bundled().systemWorker("mediaanalysisd")?.advice) ?? ""),
+                LiveHint(tone: .note, title: "The Mac is warm", detail: "Normal under load; it slows down only when it gets hot."),
+            ]
             status = WatchSession.Status(
                 sessionID: 1, startedAt: Date(), activeSeconds: 2713, plannedSeconds: 3600,
                 interval: .init(processCount: 441, systemLoad: 0.13, memoryUsed: 6_100_000_000, topName: "Messenger", topLoad: 0.17, ownLoad: 0.006),
                 isFinished: false)
+            recent = (0..<60).map { step in
+                let wave = abs(sin(Double(step) / 6)), burst = step % 17 == 0
+                return LivePoint(time: Date().addingTimeInterval(Double(step - 60) * 5), interval: .init(
+                    processCount: 441, systemLoad: burst ? 0.72 : 0.12 + 0.2 * wave, memoryUsed: 6_100_000_000, ownLoad: 0.006,
+                    memoryTotal: 8 << 30, gpuLoad: 0.3 + 0.5 * wave, networkRate: burst ? 900_000 : 40_000, batteryLevel: 81 - step / 20, seconds: 5))
+            }
             terminal = [
                 "> bmd watch --for 1 hour", "> sampling every 5 s", "> 14:02:01 cpu 13% mem 5.7 GB top Messenger 17%",
                 "> 14:02:06 cpu 21% mem 5.8 GB top Editor Helper 34%", "> 14:02:11 cpu 12% mem 5.8 GB top Messenger 16%",
                 "> 14:02:16 cpu 14% mem 5.8 GB top Browser Helper 9.1%",
             ]
         }
+    }
+}
+
+/// Who signed each program, looked up once: the live hints ask with every sample.
+private final class SigningCache: @unchecked Sendable {
+    private var known: [String: SigningStatus] = [:]
+    private let lock = NSLock()
+
+    private var asked = Set<String>()
+
+    /// Never waits: a signature check can take a moment, so it runs in the background and the
+    /// answer is there for the next sample, five seconds later.
+    func status(_ path: String) -> SigningStatus {
+        let (status, isNew) = lock.withLock { (known[path], asked.insert(path).inserted) }
+        if let status { return status }
+        if isNew {
+            Task.detached(priority: .utility) { [self] in
+                let status = LiveSignatureProbe().status(ofExecutableAt: path)
+                lock.withLock { known[path] = status }
+            }
+        }
+        return .unknown
     }
 }

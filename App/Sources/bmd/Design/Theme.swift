@@ -1,4 +1,5 @@
 import AppKit
+import BMDCore
 import CoreText
 import SwiftUI
 
@@ -35,7 +36,7 @@ enum Theme {
     private static func registerFonts() -> Bool {
         var folders: [URL] = []
         if let resources = Bundle.main.resourceURL { folders.append(resources.appendingPathComponent("Fonts")) }
-        if let override = ProcessInfo.processInfo.environment["BMD_FONTS"] { folders.append(URL(fileURLWithPath: override)) }
+        if !SystemInfo.isSandboxed, let override = ProcessInfo.processInfo.environment["BMD_FONTS"] { folders.append(URL(fileURLWithPath: override)) }
         for folder in folders {
             let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
             for file in files where file.pathExtension == "ttf" {

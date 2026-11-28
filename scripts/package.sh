@@ -9,7 +9,11 @@
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${BMD_OUT:-$ROOT/build}"
-"$ROOT/scripts/build-app.sh" "$@"
+# A release is always sandboxed and signed with the kept identity, or every update loses Full Disk Access.
+[ $# -eq 0 ] || { echo "usage: scripts/package.sh (releases are always sandboxed)" >&2; exit 2; }
+[ -f "${BMD_SIGNING:-$HOME/.config/bmd-signing}/bmd.keychain-db" ] || { echo "no signing identity: run scripts/make-signing-identity.sh first" >&2; exit 1; }
+git -C "$ROOT" diff --quiet HEAD 2>/dev/null || echo "warning: the build includes uncommitted changes" >&2
+"$ROOT/scripts/build-app.sh"
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$OUT/bmd.app/Contents/Info.plist")"
 STAGE="$(mktemp -d)"
 ditto "$OUT/bmd.app" "$STAGE/bmd.app"

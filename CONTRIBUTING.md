@@ -18,9 +18,7 @@ For other questions, email **shhecsat@gmail.com**.
 
 ## Pull requests
 
-Pull requests are limited to collaborators for now. Please open an issue first and describe the change. You are free to fork bmd under the [MIT License](LICENSE).
-
-Changes to `main` go through a pull request.
+Only collaborators can open pull requests, and for now bmd has none besides the maintainer. Please open an issue and describe the change instead: a precise report is as useful as a patch. You are free to fork bmd under the [MIT License](LICENSE).
 
 ## Building and testing
 

@@ -48,8 +48,7 @@ enum SelfTest {
                 model.disk.scan()
                 model.disk.cancelScan()
                 while model.disk.phase == .scanning { try? await Task.sleep(for: .milliseconds(50)) }
-                // With nothing found there are no results to return to, only the start screen.
-                check(model.disk.phase == (model.disk.findings.isEmpty ? .ready : .results), "a cancelled rescan keeps the previous results")
+                check(model.disk.phase == .results, "a cancelled rescan keeps the previous results")
             }
 
             // WATCH

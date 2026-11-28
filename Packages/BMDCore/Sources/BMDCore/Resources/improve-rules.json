@@ -121,11 +121,23 @@
     {
       "id": "cpu.background",
       "title": "Apps working in the background: {apps}",
-      "detail": "These apps used CPU while you never had them in front (averaged over the last WATCH session). That costs battery and makes the Mac warmer.",
+      "detail": "These apps used CPU while they were not in front (averaged over the last WATCH session). That costs battery and makes the Mac warmer.",
       "steps": [
         "Look in each app's settings for sync, indexing or background refresh you do not need, or quit it when you are not using it.",
         "Login Items & Extensions lists apps that start at login and those allowed to run in the background; switch off the ones you do not need."
       ]
+    },
+    {
+      "id": "cpu.system",
+      "title": "macOS was busy: {name} ({cores})",
+      "detail": "A part of macOS did a lot of work in the background. It is nothing to remove and usually stops by itself, but it is why the Mac may have felt warm or slower, and on battery it costs charge.",
+      "steps": []
+    },
+    {
+      "id": "cpu.webpages",
+      "title": "Web pages kept the Mac busy ({cores})",
+      "detail": "A page in Safari, or in another app's web view, did a lot of work: video, animation, a page that reloads itself or heavy advertising. Closing that tab ends it.",
+      "steps": []
     },
     {
       "id": "cpu.thermal",
@@ -460,7 +472,9 @@
       "security.suspicious": "I saw something I do not trust. Please check it with me.",
       "background.orphaned": "Something tries to start at every login and cannot find itself.",
       "background.many": "Many things start on their own. Do they all have to?",
-      "background.new": "Something new moved in. Do you know it?"
+      "background.new": "Something new moved in. Do you know it?",
+      "cpu.system": "macOS is hard at work on something of its own. Shall I tell you what it is?",
+      "cpu.webpages": "A web page keeps me running. Shall we find the tab?"
     },
     "improved": "I feel better than before: {delta} HP since {since}.",
     "worse": "I was better on {since}: I have lost {delta} HP.",

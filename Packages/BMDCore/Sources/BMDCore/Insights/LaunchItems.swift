@@ -28,11 +28,42 @@ public struct LaunchItem: Sendable, Equatable {
         "curl", "wget", "nc", "ncat", "base64", "openssl",
     ]
 
+    /// The program and its arguments, with `env` (and its options) looked through: `/usr/bin/env python3 -c …`
+    /// runs python3.
+    private var command: (program: String, arguments: [String])? {
+        guard let program else { return nil }
+        guard (program as NSString).lastPathComponent == "env" else { return (program, arguments) }
+        let rest = arguments.drop { $0.hasPrefix("-") || $0.contains("=") }
+        guard let first = rest.first else { return nil }
+        return (first, Array(rest.dropFirst()))
+    }
+
+    /// `python3.12` is python3: version numbers are not part of the name.
+    static func engineName(_ program: String) -> String {
+        let name = (program as NSString).lastPathComponent.lowercased()
+        return name.replacingOccurrences(of: #"[0-9.]+$"#, with: "", options: .regularExpression)
+    }
+
+    /// The program is a shell, an interpreter or a download tool.
+    public var usesScriptEngine: Bool {
+        guard let command else { return false }
+        let name = (command.program as NSString).lastPathComponent.lowercased()
+        return Self.scriptEngines.contains(name) || Self.scriptEngines.contains(Self.engineName(command.program))
+    }
+
+    /// The script file a script engine is given, when it is one. `~` and `$HOME` are spelled out.
+    func scriptFile(homePath: String) -> String? {
+        guard usesScriptEngine else { return nil }
+        return (command?.arguments ?? arguments).lazy
+            .map { $0.replacingOccurrences(of: "$HOME", with: homePath) }
+            .map { $0.hasPrefix("~/") ? homePath + $0.dropFirst() : $0 }
+            .first { $0.hasPrefix("/") }
+    }
+
     /// The program is a script engine given code inline (`-e`, `-c`) or fed from a download.
     public var runsInlineScript: Bool {
-        guard let program else { return false }
-        let name = (program as NSString).lastPathComponent.lowercased()
-        guard Self.scriptEngines.contains(name) else { return false }
+        guard usesScriptEngine else { return false }
+        let arguments = command?.arguments ?? arguments
         return arguments.contains { ["-e", "-c", "-ce", "-lc"].contains($0) } || arguments.contains { $0.contains("curl ") || $0.contains("base64") }
     }
 }
@@ -54,6 +85,19 @@ public enum LaunchItems {
         return items.sorted { $0.plistPath < $1.plistPath }
     }
 
+    /// Gone means the system says there is no such file. A file bmd may not look at, or one on a
+    /// disk that is not connected, is not gone: calling it so would offer a working item as a leftover.
+    static func isGone(_ path: String) -> Bool {
+        var info = stat()
+        if lstat(path, &info) == 0 { return false }
+        guard errno == ENOENT else { return false }
+        if path.hasPrefix("/Volumes/") {
+            let volume = "/Volumes/" + (path.dropFirst(9).split(separator: "/").first.map(String.init) ?? "")
+            return lstat(volume, &info) == 0
+        }
+        return true
+    }
+
     static func parse(plistAt path: String, scope: LaunchItem.Scope) -> LaunchItem? {
         guard let data = FileManager.default.contents(atPath: path),
               let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else {
@@ -73,7 +117,7 @@ public enum LaunchItems {
         var exists = true
         if let program {
             // A bare command name is resolved by launchd through PATH; only absolute paths can be checked.
-            exists = !program.hasPrefix("/") || FileManager.default.fileExists(atPath: program)
+            exists = !program.hasPrefix("/") || !isGone(program)
         }
         let modified = (try? FileManager.default.attributesOfItem(atPath: path))?[.modificationDate] as? Date
         return LaunchItem(

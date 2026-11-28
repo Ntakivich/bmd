@@ -32,6 +32,7 @@ A way to break one of these is a vulnerability:
 - **Nothing is deleted.** Items the user chose are moved to the Trash. There is no code path that removes a user's file directly.
 - **Protected places stay protected.** System folders, keychains, SSH and GPG keys, mail, messages and cloud storage are never offered and never moved, even if a rule or a crafted file name asks for it (`PathGuard`).
 - **System items are only shown.** Leftovers in `/Library` are pointed out, never moved.
+- **Nobody borrows bmd's access.** The app is signed with the hardened runtime, so other programs cannot load their code into it to use its Full Disk Access or its folder grant.
 - **What bmd learns stays on the Mac.** Scans, sessions and settings are stored in the app's own container.
 
 Especially interesting: symlink, hard link or path tricks that make bmd trash something other than what it showed; bypasses of `PathGuard`; sandbox escapes; crashes or hangs caused by crafted files, property lists or app bundles; rules that mark a user's own work as safe to delete.

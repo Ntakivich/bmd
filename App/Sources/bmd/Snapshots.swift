@@ -10,12 +10,12 @@ enum Snapshots {
         _ = NSApplication.shared
         try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
 
-        func shot(_ name: String, _ configure: (AppModel) -> Void) {
+        func shot(_ name: String, height: CGFloat = 760, _ configure: (AppModel) -> Void) {
             let model = AppModel()
             model.autoRefresh = false
             configure(model)
-            let view = NSHostingView(rootView: RootView(model: model).environment(\.standsStill, !CommandLine.arguments.contains("--moving")))
-            view.frame = NSRect(x: 0, y: 0, width: 680, height: 760)
+            let view = NSHostingView(rootView: RootView(model: model, height: height).environment(\.standsStill, !CommandLine.arguments.contains("--moving")))
+            view.frame = NSRect(x: 0, y: 0, width: 680, height: height)
             let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
             window.contentView = view
             // Give lazy containers and async layout a moment to settle.
@@ -58,10 +58,28 @@ enum Snapshots {
             $0.disk.loadSample(.ready, hasResults: true)
             $0.disk.fullDisk.loadSample(.on)
         }
+        shot("1d-disk-partial") {
+            $0.disk.loadSample(.ready)
+            $0.disk.fullDisk.loadSample(.partial)
+        }
+        shot("1e-disk-unknown") {
+            $0.disk.loadSample(.ready)
+            $0.disk.fullDisk.loadSample(.unknown)
+        }
+        shot("3f-disk-results-short", height: 560) { $0.disk.loadSample(.results, findings: findings) }
+        shot("1f-disk-ready-short", height: 560) {
+            $0.disk.loadSample(.ready)
+            $0.disk.fullDisk.loadSample(.off)
+        }
         shot("4-disk-confirm") { $0.disk.loadSample(.results, findings: findings, confirming: true) }
         shot("9-improve") {
             $0.section = .improve
             $0.improve.loadSample(sampleHealth, expanded: "cpu.background", changes: sampleChanges)
+        }
+        shot("9f-improve-now") {
+            $0.section = .improve
+            $0.watch.loadSample(.live, running: true)
+            $0.improve.loadSample(sampleHealth)
         }
         shot("9c-improve-checkup") {
             $0.section = .improve
@@ -119,6 +137,16 @@ enum Snapshots {
             let report = sampleReport
             $0.watch.loadSample(.report, report: report, expandedFinding: report.findings.first?.id)
         }
+        shot("8b-watch-energy", height: 1500) {
+            $0.section = .watch
+            var report = sampleReport
+            report.findings = []
+            $0.watch.loadSample(.report, report: report, showsAllApps: true, expandedApp: report.topApps.first?.id)
+        }
+        shot("8c-watch-flagged", height: 1500) {
+            $0.section = .watch
+            $0.watch.loadSample(.report, report: sampleReport)
+        }
     }
 
     private static func finding(
@@ -173,13 +201,13 @@ enum Snapshots {
             areas: [
                 HealthArea(kind: .storage, score: 91, note: "128 GB free (56%)"),
                 HealthArea(kind: .memory, score: 57, note: "Under pressure 36% of the time lately"),
-                HealthArea(kind: .cpu, score: 44, note: "23% CPU in the background lately"),
-                HealthArea(kind: .battery, score: 86, note: "85% of its original capacity, 571 cycles"),
+                HealthArea(kind: .cpu, score: 44, note: "31% busy (91% at most), 23% in background"),
+                HealthArea(kind: .battery, score: 86, note: "85% of new capacity, 571 cycles, 15% an hour"),
                 HealthArea(kind: .background, score: 98, note: "7 background items installed by apps"),
             ],
             advice: [
                 Advice(id: "cpu.background", impact: .high, area: .cpu, title: "Apps working in the background: Messenger (16%) and Browser (7.0%)",
-                       detail: "These apps used CPU while you never had them in front (averaged over the time bmd watched lately). That costs battery and makes the Mac warmer.",
+                       detail: "These apps used CPU while they were not in front (averaged over the time bmd watched lately). That costs battery and makes the Mac warmer.",
                        steps: ["Look in each app's settings for sync, indexing or background refresh you do not need, or quit it when you are not using it.",
                                "Login Items & Extensions lists apps that start at login and those allowed to run in the background; switch off the ones you do not need."],
                        actions: [.openSettings(label: "OPEN LOGIN ITEMS", url: "x-apple.systempreferences:"), .openApp(label: "OPEN ACTIVITY MONITOR", path: "/")],
@@ -191,6 +219,10 @@ enum Snapshots {
                 Advice(id: "energy.helpers", impact: .low, area: .battery, title: "Background helpers you may not need: Old Updater", detail: "", steps: [], actions: [], basis: ""),
             ],
             basis: "Based on the Mac right now, the DISK scan of 22 Nov 2026 at 18:20 and the last WATCH session.")
+        report.hardest = HardSession(
+            sessionID: 1, date: Date().addingTimeInterval(-86_400), activeSeconds: 3300, outcome: .warm,
+            load: "Mostly Game (71% of the energy). CPU 21% on average, 69% at most; GPU 74%, 99% at most; memory 59%, 68% at most; battery 15% an hour.",
+            verdict: "The Mac coped: warm for 12 minutes, never hot enough to slow down.")
         report.data = .init(lastScan: Date().addingTimeInterval(-9 * 86_400), lastWatch: Date().addingTimeInterval(-5 * 3600), lastWatchMinutes: 4, scanIsStale: true, watchIsStale: false)
         return report
     }
@@ -212,7 +244,19 @@ enum Snapshots {
             let burst: Double = (minute > 35 && minute < 50) ? 1.6 : 0.5
             return 0.12 + 0.5 * wave * burst
         }
+        report.series.cpuPeak = report.series.cpu.enumerated().map { min($1 + ($0 % 5 == 0 ? 0.35 : 0.1), 1) }
         report.series.memory = (0..<60).map { minute -> Double in 0.55 + Double(minute) / 200 }
+        report.series.memoryPeak = report.series.memory.map { $0 + 0.04 }
+        report.series.gpu = (0..<60).map { minute -> Double? in 0.2 + 0.4 * abs(sin(Double(minute) / 9)) }
+        report.series.gpuPeak = report.series.gpu.map { $0.map { min($0 + 0.2, 1) } }
+        report.averageGPU = 0.44
+        report.peakGPU = 0.8
+        report.coverage.programs = 612
+        report.coverage.apple = 520
+        report.coverage.appStore = 21
+        report.coverage.developers = 68
+        report.coverage.unidentified = 3
+        report.coverage.launchItems = 4
         report.series.network = (0..<60).map { minute -> UInt64 in
             let base = UInt64(abs(cos(Double(minute) / 5)) * 4e6)
             return minute == 22 ? base + 60_000_000 : base

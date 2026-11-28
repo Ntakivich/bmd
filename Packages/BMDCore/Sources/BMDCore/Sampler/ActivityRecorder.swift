@@ -55,6 +55,10 @@ public struct SystemMinute: Sendable, Equatable {
     public var batterySamples = 0
     public var thermalMax = 0
     public var samples = 0
+    public var gpuSum: Double = 0
+    public var gpuMax: Double = 0
+    /// Samples in which the graphics processor's load could be read.
+    public var gpuSamples = 0
 }
 
 /// Folds raw samples into per-minute buckets. Pure bookkeeping: no clocks, no system calls,
@@ -95,10 +99,38 @@ public struct ActivityRecorder {
         public var topLoad: Double = 0
         /// What bmd itself used.
         public var ownLoad: Double = 0
+        public var memoryTotal: UInt64 = 0
+        public var gpuLoad: Double?
+        /// Network bytes a second, both directions.
+        public var networkRate: Double = 0
+        public var batteryLevel: Int?
+        public var thermalState = 0
+        /// Length of the interval in seconds; 0 when there is nothing to compare with yet.
+        public var seconds: Double = 0
+        /// 1 normal, 2 warning, 4 critical; 0 unknown.
+        public var memoryPressure = 0
+        /// The three busiest programs of the interval, bmd left out.
+        public var busiest: [Busy] = []
+
+        public struct Busy: Sendable, Equatable {
+            /// Path, or `name:<short name>`.
+            public var key: String
+            /// Share of one core, 0...n.
+            public var load: Double
+            /// It belongs to the app in front.
+            public var isFront: Bool
+
+            public init(key: String, load: Double, isFront: Bool) {
+                self.key = key
+                self.load = load
+                self.isFront = isFront
+            }
+        }
 
         public init(
             processCount: Int = 0, systemLoad: Double = 0, memoryUsed: UInt64 = 0, topName: String? = nil, topLoad: Double = 0,
-            ownLoad: Double = 0
+            ownLoad: Double = 0, memoryTotal: UInt64 = 0, gpuLoad: Double? = nil, networkRate: Double = 0, batteryLevel: Int? = nil,
+            thermalState: Int = 0, seconds: Double = 0
         ) {
             self.processCount = processCount
             self.systemLoad = systemLoad
@@ -106,6 +138,12 @@ public struct ActivityRecorder {
             self.topName = topName
             self.topLoad = topLoad
             self.ownLoad = ownLoad
+            self.memoryTotal = memoryTotal
+            self.gpuLoad = gpuLoad
+            self.networkRate = networkRate
+            self.batteryLevel = batteryLevel
+            self.thermalState = thermalState
+            self.seconds = seconds
         }
     }
 
@@ -150,7 +188,10 @@ public struct ActivityRecorder {
         }
         let isBaseline = lastTime == nil || !continuous
 
-        lastInterval = Interval(processCount: processes.count, memoryUsed: system.memoryUsed)
+        lastInterval = Interval(
+            processCount: processes.count, memoryUsed: system.memoryUsed, memoryTotal: system.memoryTotal, gpuLoad: system.gpuLoad,
+            batteryLevel: system.batteryLevel, thermalState: system.thermalState, seconds: continuous ? elapsed : 0)
+        lastInterval.memoryPressure = system.memoryPressure
         recordSystem(system, elapsed: continuous ? elapsed : 0, previous: continuous ? lastSystem : nil)
         recordProcesses(
             processes, isBaseline: isBaseline, since: lastTime, frontmost: system.frontmostPID,
@@ -197,6 +238,11 @@ public struct ActivityRecorder {
         systemBucket.thermalMax = max(systemBucket.thermalMax, sample.thermalState)
         systemBucket.batteryLevel = sample.batteryLevel
         if sample.onBattery { systemBucket.batterySamples += 1 }
+        if let gpu = sample.gpuLoad {
+            systemBucket.gpuSum += gpu
+            systemBucket.gpuMax = max(systemBucket.gpuMax, gpu)
+            systemBucket.gpuSamples += 1
+        }
 
         guard let previous else { return }
         let busy = Double(sample.cpuBusyTicks &- previous.cpuBusyTicks)
@@ -208,8 +254,11 @@ public struct ActivityRecorder {
             systemBucket.cpuBusySum += load * elapsed
             systemBucket.cpuBusyMax = max(systemBucket.cpuBusyMax, load)
         }
-        systemBucket.networkIn += Self.counterDelta(from: previous.networkIn, to: sample.networkIn)
-        systemBucket.networkOut += Self.counterDelta(from: previous.networkOut, to: sample.networkOut)
+        let received = Self.counterDelta(from: previous.networkIn, to: sample.networkIn)
+        let sent = Self.counterDelta(from: previous.networkOut, to: sample.networkOut)
+        systemBucket.networkIn += received
+        systemBucket.networkOut += sent
+        if elapsed > 0 { lastInterval.networkRate = Double(received + sent) / elapsed }
     }
 
     /// Growth of a byte counter between two samples. macOS hands apps these counters cut to
@@ -226,6 +275,9 @@ public struct ActivityRecorder {
         _ processes: [ProcessSample], isBaseline: Bool, since: Date?, frontmost: Int32?, elapsed: Double
     ) {
         var intervalCPU: [String: UInt64] = [:]
+        /// One process of each executable that worked in this interval, to see whose it is.
+        var worker: [String: ProcessSample] = [:]
+        var frontApp: String?
         var byPID: [Int32: ProcessSample] = [:]
         byPID.reserveCapacity(processes.count)
         for process in processes { byPID[process.pid] = process }
@@ -258,6 +310,7 @@ public struct ActivityRecorder {
                 if !isBaseline, let now = process.cpuTime, let before = previous.cpuTime, now >= before {
                     bucket.cpuNanos += now - before
                     intervalCPU[executable, default: 0] += now - before
+                    worker[executable] = process
                 }
                 if !isBaseline, let now = process.contextSwitches, let before = previous.contextSwitches, now >= before {
                     bucket.contextSwitches += now - before
@@ -271,7 +324,10 @@ public struct ActivityRecorder {
             }
             tracked[key] = Tracked(cpuTime: process.cpuTime, contextSwitches: process.contextSwitches, executable: executable)
 
-            if process.pid == frontmost { bucket.frontSamples += 1 }
+            if process.pid == frontmost {
+                bucket.frontSamples += 1
+                frontApp = Self.appPath(for: process, in: byPID) ?? executable
+            }
             processBuckets[executable] = bucket
 
             var memory = memoryNow[executable] ?? (0, 0)
@@ -292,8 +348,17 @@ public struct ActivityRecorder {
         if elapsed > 0, let own = ownExecutable {
             lastInterval.ownLoad = Double(intervalCPU.removeValue(forKey: own) ?? 0) / 1e9 / elapsed
         }
+        if elapsed > 0 {
+            lastInterval.busiest = intervalCPU.filter { $0.value > 0 }.sorted { $0.value > $1.value }.prefix(3).map { key, nanos in
+                // Part of the app in front, or started from it: a build run in its terminal is the user's own work.
+                let isFront = frontApp.map { front in
+                    key == front || key.hasPrefix(front + "/") || worker[key].map { Self.appPath(for: $0, in: byPID) == front } == true
+                } ?? false
+                return Interval.Busy(key: key, load: Double(nanos) / 1e9 / elapsed, isFront: isFront)
+            }
+        }
         if elapsed > 0, let top = intervalCPU.max(by: { $0.value < $1.value }), top.value > 0 {
-            lastInterval.topName = top.key.hasPrefix("name:") ? String(top.key.dropFirst(5)) : (top.key as NSString).lastPathComponent
+            lastInterval.topName = ProgramNames.display(top.key)
             lastInterval.topLoad = Double(top.value) / 1e9 / elapsed
         }
 
