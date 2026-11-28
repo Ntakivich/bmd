@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- @HEAD -->
+<title>bmd FAQ: is it free, is it safe, why does macOS warn?</title>
+<meta name="description" content="Answers about bmd, the free Mac cleaner and activity monitor: is it safe, why macOS warns on first launch, why it needs Full Disk Access, whether it deletes files, and how it differs from paid cleaners.">
+<link rel="canonical" href="@SITE@/faq/">
+<meta property="og:title" content="bmd FAQ">
+<meta property="og:description" content="Is it free, is it safe, why does macOS warn, does it delete files?">
+<meta property="og:url" content="@SITE@/faq/">
+</head>
+<body>
+<!-- @HEADER -->
+<main id="main" class="narrow">
+  <div class="page-head">
+    <div class="crumbs"><a href="@BASE@/">bmd</a> / faq</div>
+    <h1>Questions</h1>
+    <p class="lead">What people ask before and after they install bmd.</p>
+  </div>
+
+  <h2>Before you install</h2>
+  <details open>
+    <summary>Is bmd really free?</summary>
+    <div><p>Yes. No price, no trial, no subscription, no ads, no "pro" version. It is open source under the MIT License: you may use it, read its code, change it and share it.</p></div>
+  </details>
+  <details>
+    <summary>Why does macOS say it cannot verify bmd?</summary>
+    <div><p>Because bmd is not notarised by Apple yet. Notarising needs a paid developer membership, and bmd is a free spare-time project. The warning means Apple has not checked it, not that anything was found. You confirm once under <b>System Settings &gt; Privacy &amp; Security &gt; Open Anyway</b>; the <a href="@BASE@/install/#open">install page</a> shows each step.</p></div>
+  </details>
+  <details>
+    <summary>Is bmd safe?</summary>
+    <div>
+      <p>It is built to be hard to misuse:</p>
+      <ul>
+        <li>it runs in Apple's App Sandbox with no network access, so it cannot send anything anywhere,</li>
+        <li>it only moves files to the Trash, after you confirm,</li>
+        <li>keychains, keys, Mail, Messages, Photos, iCloud Drive and system folders are never offered,</li>
+        <li>its source code is public, and you can check the download's checksum.</li>
+      </ul>
+      <p>It is also an early release, tested on few Macs. Read each item before trashing it, and keep a backup. See <a href="@BASE@/privacy/">privacy and safety</a>.</p>
+    </div>
+  </details>
+  <details>
+    <summary>Which Macs does it run on?</summary>
+    <div><p>Macs with Apple silicon (M1 and newer) on macOS 14 Sonoma or later. Intel Macs are not supported.</p></div>
+  </details>
+  <details>
+    <summary>Is it in the Mac App Store?</summary>
+    <div><p>Not yet. For now, download it from this site or from the <a href="@REPO@/releases">GitHub releases page</a>.</p></div>
+  </details>
+  <details>
+    <summary>How is it different from paid Mac cleaners?</summary>
+    <div>
+      <ul>
+        <li>It is free and open source, with no upsell.</li>
+        <li>It never goes online.</li>
+        <li>It explains every item: what it is, why it can go, and how it knows. Items it is not sure about are never pre-selected.</li>
+        <li>It only moves things to the Trash, so everything can be undone.</li>
+        <li>Besides cleaning, it watches what your Mac does over time and points out heavy and suspicious programs.</li>
+      </ul>
+      <p>It does less in some ways: no one-click "optimisation", no RAM cleaning, no antivirus. Those mostly do little on a modern Mac.</p>
+    </div>
+  </details>
+
+  <h2>Using it</h2>
+  <details>
+    <summary>Why does bmd want Full Disk Access?</summary>
+    <div><p>So you are not asked a dozen questions. Without it, macOS asks separately before any app looks into Desktop, Documents, Downloads or other apps' data. With Full Disk Access, bmd can scan everywhere apps leave things behind in one go. It still never offers your private places, and it still has no network access.</p></div>
+  </details>
+  <details>
+    <summary>Can I use it without Full Disk Access?</summary>
+    <div><p>Yes. Press <span class="ui">QUIET SCAN</span>: it scans without any question and leaves out the protected places. Or give access only to your home folder instead of the whole disk. WATCH and IMPROVE work either way.</p></div>
+  </details>
+  <details>
+    <summary>Does bmd delete my files?</summary>
+    <div><p>No. It moves the items you choose to the Trash. To get the space back, empty the Trash. Until then, you can put anything back.</p></div>
+  </details>
+  <details>
+    <summary>Will cleaning up make my Mac faster?</summary>
+    <div><p>Only if the disk was nearly full, because macOS needs free space for memory swap and updates. Otherwise speed depends on what runs. That is what <b>WATCH</b> is for: it shows which apps and processes keep the Mac busy. See <a href="@BASE@/mac-running-slow/">why a Mac gets slow</a>.</p></div>
+  </details>
+  <details>
+    <summary>Is bmd an antivirus?</summary>
+    <div><p>No. WATCH points out programs and background items that look unusual (unsigned programs in odd places, hidden scripts, look-alike names) and tells you how to check them. It cannot prove something is malware or that it is safe. macOS's own XProtect handles known malware. See <a href="@BASE@/check-mac-for-malware/">how to check a Mac for malware</a>.</p></div>
+  </details>
+  <details>
+    <summary>How much does WATCH slow down my Mac?</summary>
+    <div><p>Very little. Every report ends with what watching cost, usually well under 1% CPU and a few dozen megabytes of memory.</p></div>
+  </details>
+  <details>
+    <summary>Does bmd send my data anywhere?</summary>
+    <div><p>No. It has no network access at all; macOS enforces this. Everything stays in <code>~/Library/Containers/app.bmd.mac</code> on your Mac.</p></div>
+  </details>
+  <details>
+    <summary>Something is labelled SAFE but I want to keep it.</summary>
+    <div><p>Untick it before pressing <span class="ui">TRASH SELECTED</span>. If the label is plainly wrong, please <a href="@REPO@/issues">open an issue</a> with the app's name and the path (write <code>~</code> instead of your home folder): every fixed mistake gets a test so it stays fixed.</p></div>
+  </details>
+  <details>
+    <summary>bmd asks for Full Disk Access again after an update.</summary>
+    <div><p>In <b>System Settings &gt; Privacy &amp; Security &gt; Full Disk Access</b>, select bmd, remove it with the minus button, add it again, and reopen bmd.</p></div>
+  </details>
+  <details>
+    <summary>How do I remove bmd completely?</summary>
+    <div><p>Drag bmd from Applications to the Trash and delete <code>~/Library/Containers/app.bmd.mac</code>. Details on the <a href="@BASE@/install/#remove">install page</a>.</p></div>
+  </details>
+
+  <h2>Something else?</h2>
+  <p><a href="@REPO@/issues">Open an issue on GitHub</a> for bugs and wrong suggestions. Security problems: please report privately, as the <a href="@REPO@/blob/main/SECURITY.md">security policy</a> describes.</p>
+</main>
+<!-- @FOOTER -->
+</body>
+</html>

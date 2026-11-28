@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- @HEAD -->
+<title>Privacy and safety: what bmd can and cannot do on your Mac</title>
+<meta name="description" content="bmd has no network access, never deletes files directly, never touches keychains, Mail, Photos or iCloud Drive, and keeps everything it learns on your Mac. Here is exactly what it reads and stores.">
+<link rel="canonical" href="@SITE@/privacy/">
+<meta property="og:title" content="Privacy and safety in bmd">
+<meta property="og:description" content="No network, nothing deleted, private places untouched. What bmd reads and stores.">
+<meta property="og:url" content="@SITE@/privacy/">
+</head>
+<body>
+<!-- @HEADER -->
+<main id="main" class="narrow">
+  <div class="page-head">
+    <div class="crumbs"><a href="@BASE@/">bmd</a> / privacy</div>
+    <h1>Privacy and safety</h1>
+    <p class="lead">An app that looks at your whole disk and every running program should be very clear about what it does with that. Here is all of it.</p>
+  </div>
+
+  <section>
+    <h2>The short version</h2>
+    <div class="grid2">
+      <div class="box box-safe"><h3>No network</h3><p>bmd runs in Apple's App Sandbox without any network permission. macOS blocks it from going online. No account, no analytics, no crash reports, no update checks.</p></div>
+      <div class="box box-safe"><h3>Nothing deleted</h3><p>Items you choose are moved to the Trash, after you confirm. There is no code in bmd that deletes your files directly.</p></div>
+      <div class="box box-safe"><h3>Private places stay private</h3><p>Keychains, SSH and GPG keys, Mail, Messages, Photos libraries, iCloud Drive, cloud storage and system folders are never offered and never moved.</p></div>
+      <div class="box box-safe"><h3>Stays on your Mac</h3><p>Scans, sessions and settings are stored in bmd's own folder. Nothing is shared with anyone.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What bmd reads</h2>
+    <ul>
+      <li><b>DISK</b>: the names, sizes and dates of files and folders in the place you granted. It reads the contents of big files only to compare them when looking for duplicates, and small settings files of apps to recognise them. It does not open your documents.</li>
+      <li>The scan skips places that hold personal data or that macOS asks about separately: Mail, Messages, Photos, Contacts, Calendars, Safari, cloud storage and more.</li>
+      <li><b>WATCH</b>: the list of running programs with their path, CPU, memory and energy use, who signed them, and the background items installed on your Mac. Overall CPU, GPU, memory, network totals, battery and temperature state. It does not read what programs do, their windows, their network traffic, or the arguments they were started with.</li>
+      <li><b>IMPROVE</b>: your last scan and session, plus a few settings macOS lets apps read, such as whether updates are waiting, automatic login and when the display sleeps.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>What bmd stores</h2>
+    <ul>
+      <li>Scan summaries and a list of apps it has seen, to notice when one is removed.</li>
+      <li>WATCH sessions, kept for 30 days. You can delete any session sooner.</li>
+      <li>Your folder permission and settings.</li>
+    </ul>
+    <p>All of it is in <code>~/Library/Containers/app.bmd.mac</code>. Delete that folder and bmd forgets everything.</p>
+  </section>
+
+  <section>
+    <h2>How the safety rules are enforced</h2>
+    <ul>
+      <li><b>By macOS.</b> The App Sandbox limits bmd to the folder you picked, Full Disk Access only if you switch it on, and no network. bmd cannot change these limits itself.</li>
+      <li><b>By a never-touch list.</b> Every path bmd offers or moves is checked against a list of protected places, compared the way the file system compares names (so tricks with upper case or look-alike letters do not work).</li>
+      <li><b>By checking again before moving.</b> Right before an item goes to the Trash, bmd checks that no folder on the way has become a link and that the item is the very one the scan saw. Otherwise it refuses.</li>
+      <li><b>By the hardened runtime.</b> Other programs cannot load code into bmd to borrow its access.</li>
+      <li><b>In the open.</b> The <a href="@REPO@">source code</a> is public. Anyone can check these claims.</li>
+    </ul>
+    <p>Found a way to break one of these promises? Please report it privately, as described in the <a href="@REPO@/blob/main/SECURITY.md">security policy</a>.</p>
+  </section>
+
+  <section>
+    <h2>This website</h2>
+    <p>This site is a set of static pages hosted on GitHub Pages. It sets no cookies and uses no analytics or third-party scripts. GitHub, as the host, may keep standard server logs; see <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p>
+  </section>
+</main>
+<!-- @FOOTER -->
+</body>
+</html>

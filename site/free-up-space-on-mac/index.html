@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- @HEAD -->
+<title>How to free up space on a Mac (and what System Data is)</title>
+<meta name="description" content="Mac storage full? See what takes the space, what System Data is, and what is safe to delete: caches, leftovers of removed apps, Xcode and Docker data, old backups. With and without a free app.">
+<link rel="canonical" href="@SITE@/free-up-space-on-mac/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to free up space on a Mac">
+<meta property="og:description" content="What takes the space, what System Data is, and what is safe to delete.">
+<meta property="og:url" content="@SITE@/free-up-space-on-mac/">
+</head>
+<body>
+<!-- @HEADER -->
+<main id="main" class="narrow">
+  <article>
+    <div class="page-head">
+      <div class="crumbs"><a href="@BASE@/">bmd</a> / how to / free up space</div>
+      <h1>How to free up space on a Mac</h1>
+      <p class="lead">"Your disk is almost full." Before you buy a bigger Mac or delete photos you love, find out what really takes the space. Most of it is usually data your Mac can do without.</p>
+    </div>
+
+    <nav class="toc" aria-label="On this page">
+      <b>ON THIS PAGE</b>
+      <ol>
+        <li><a href="#see">See what takes the space</a></li>
+        <li><a href="#system-data">What "System Data" is</a></li>
+        <li><a href="#trash">Empty the Trash</a></li>
+        <li><a href="#caches">Caches</a></li>
+        <li><a href="#leftovers">Leftovers of removed apps</a></li>
+        <li><a href="#developer">Developer junk</a></li>
+        <li><a href="#big">Big, old and duplicate files</a></li>
+        <li><a href="#backups">Old iPhone backups</a></li>
+        <li><a href="#never">What not to delete</a></li>
+        <li><a href="#bmd">The quick way</a></li>
+      </ol>
+    </nav>
+
+    <section id="see">
+      <h2>1. See what takes the space</h2>
+      <p>Open <b>System Settings &gt; General &gt; Storage</b>. The bar at the top shows how much is used by Apps, Documents, Photos, macOS, System Data and so on. Below it, Apple offers recommendations such as storing files in iCloud and emptying the Trash automatically.</p>
+      <p>The bar tells you <em>which kind</em> of data is big, but not <em>which folders</em>. For that you need to look inside, by hand in Finder or with a tool that lists folders by size.</p>
+    </section>
+
+    <section id="system-data">
+      <h2>2. What "System Data" is</h2>
+      <p><b>System Data</b> is not one thing. It is everything macOS cannot sort into another category, for example:</p>
+      <ul>
+        <li>caches and logs of apps and of macOS,</li>
+        <li>data apps keep in your Library: support files, containers, settings,</li>
+        <li>developer data such as Xcode builds, simulators and Docker disk images,</li>
+        <li>virtual memory (swap) files and the sleep image,</li>
+        <li>local Time Machine snapshots.</li>
+      </ul>
+      <p>Some of this is needed. A lot of it is caches and leftovers of apps you no longer have. Time Machine's local snapshots are removed by macOS on its own when space runs low; you can list them in Terminal with <code>tmutil listlocalsnapshots /</code>.</p>
+      <p>A big System Data number often shrinks after the steps below.</p>
+    </section>
+
+    <section id="trash">
+      <h2>3. Empty the Trash</h2>
+      <p>It sounds obvious, but it is the most common surprise: <strong>files in the Trash still take up space</strong> until the Trash is emptied. Right-click the Trash in the Dock and choose <b>Empty Trash</b>. Apps such as Photos and Mail have their own "Recently Deleted" or deleted folders too.</p>
+    </section>
+
+    <section id="caches">
+      <h2>4. Caches</h2>
+      <p>Apps keep caches in <code>~/Library/Caches</code> to work faster. Caches are rebuilt when needed, so deleting them is generally safe, but:</p>
+      <ul>
+        <li>quit the app first,</li>
+        <li>delete what is <em>inside</em> an app's cache folder, not your whole Library,</li>
+        <li>expect the app to be a little slower the first time afterwards, and the cache to grow back over time.</li>
+      </ul>
+      <p>Browser caches are best cleared from the browser's own settings.</p>
+    </section>
+
+    <section id="leftovers">
+      <h2>5. Leftovers of apps you removed</h2>
+      <p>Dragging an app to the Trash removes the app, but not the files it made. They stay in your Library, sometimes for years:</p>
+      <ul>
+        <li><code>~/Library/Application Support/</code> and <code>~/Library/Containers/</code>: an app's data, sometimes gigabytes (games, chat apps, music tools),</li>
+        <li><code>~/Library/Group Containers/</code>, <code>~/Library/Caches/</code>, <code>~/Library/Logs/</code>, <code>~/Library/Preferences/</code>,</li>
+        <li><code>~/Library/LaunchAgents/</code>: small files that tried to start a background helper that is not there any more.</li>
+      </ul>
+      <p>To find them by hand, open Finder, press <kbd>Shift</kbd> <kbd>Cmd</kbd> <kbd>G</kbd>, type <code>~/Library</code>, and look for folders named after apps you no longer have. Be careful with names that are only similar: a folder called "Google" is shared by several apps.</p>
+      <div class="note note-acc"><p>bmd does this for you and tells you <em>how</em> it knows an app is gone: because it saw the app before, because macOS's installer log says so, or because the folder carries the identifier of an app nothing on your Mac owns. Guesses by name alone are never pre-selected.</p></div>
+    </section>
+
+    <section id="developer">
+      <h2>6. Developer junk</h2>
+      <p>If you write code, this is often the biggest win, easily tens of gigabytes:</p>
+      <div class="scroll">
+        <table class="table">
+          <thead><tr><th>WHAT</th><th>WHERE</th><th>HOW TO CLEAN</th></tr></thead>
+          <tbody>
+            <tr><td>Xcode build data</td><td><code>~/Library/Developer/Xcode/DerivedData</code></td><td>Delete; Xcode rebuilds it.</td></tr>
+            <tr><td>Simulators</td><td><code>~/Library/Developer/CoreSimulator</code></td><td><code>xcrun simctl delete unavailable</code>, or Xcode's Devices and Simulators window.</td></tr>
+            <tr><td>Device support</td><td><code>~/Library/Developer/Xcode/iOS DeviceSupport</code></td><td>Delete versions for devices you no longer use.</td></tr>
+            <tr><td>node_modules</td><td>Inside your projects</td><td>Delete in projects you are not working on; <code>npm install</code> brings them back.</td></tr>
+            <tr><td>Package caches</td><td><code>~/.npm</code>, <code>~/Library/Caches/Yarn</code>, pip, Gradle, Cargo</td><td>Each tool's own clean command, or delete.</td></tr>
+            <tr><td>Homebrew</td><td><code>~/Library/Caches/Homebrew</code></td><td><code>brew cleanup</code></td></tr>
+            <tr><td>Docker</td><td><code>~/Library/Containers/com.docker.docker</code></td><td><code>docker system prune</code>, or reduce the disk size in Docker's settings.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="big">
+      <h2>7. Big, old and duplicate files</h2>
+      <p>Screen recordings, downloaded installers, old disk images and video exports add up. In Finder, open your home folder, press <kbd>Cmd</kbd> <kbd>F</kbd>, set the search to <b>File Size</b> <b>is greater than</b> 1 GB, and sort by size. Look at <b>Downloads</b> first: installers (<code>.dmg</code>, <code>.pkg</code>) are rarely needed after installing.</p>
+      <p>Duplicates are harder to find by hand. A file copied to a second folder takes twice the space, unless it is an APFS clone, which shares its storage and frees nothing when deleted.</p>
+    </section>
+
+    <section id="backups">
+      <h2>8. Old iPhone and iPad backups</h2>
+      <p>Local device backups can take many gigabytes each. With the device connected, open it in Finder's sidebar and click <b>Manage Backups</b> to see and delete old ones. Delete a backup only if the device is backed up elsewhere (for example iCloud) or you no longer need it.</p>
+    </section>
+
+    <section id="never">
+      <h2>What not to delete</h2>
+      <ul>
+        <li><b>System folders</b>: <code>/System</code>, <code>/usr</code>, <code>/private</code> and anything macOS protects.</li>
+        <li><b>Your whole Library folder</b>, or folders in it you do not recognise. Delete specific items, not whole places.</li>
+        <li><b>Inside the Photos library or Mail folder.</b> Delete photos and mail from within the apps.</li>
+        <li><b>Keychains</b>, <code>~/.ssh</code> and other keys.</li>
+        <li><b>Anything in iCloud Drive</b> that you are not sure is somewhere else too: deleting it there deletes it on every device.</li>
+      </ul>
+      <p>Be careful with "cleaner" apps that delete without showing what and why. Prefer tools that move things to the Trash, so you can undo.</p>
+    </section>
+
+    <section id="bmd">
+      <h2>The quick way: bmd</h2>
+      <p>bmd is a free, open-source app that does steps 3 to 8 in one scan and explains every item it finds.</p>
+      <figure>
+        <img class="shot" src="@BASE@/assets/img/disk.png" width="1360" height="1520" loading="lazy" alt="bmd DISK results: 37 GB safe to delete, with leftovers of a removed app explained">
+      </figure>
+      <ol class="steps">
+        <li><div><h3>Scan</h3><p>Give bmd your startup disk and press <span class="ui">SCAN</span>.</p></div></li>
+        <li><div><h3>Read</h3><p>Items marked <span class="tag tag-safe">SAFE</span> are ticked for you: caches, build data, leftovers of apps that are gone. Items marked <span class="tag tag-att">ATTENTION</span> need your judgement and are never ticked.</p></div></li>
+        <li><div><h3>Trash and empty</h3><p>Press <span class="ui">TRASH SELECTED</span>, then empty the Trash. Nothing is deleted directly, and your private places (keychains, Mail, Photos, iCloud Drive, system folders) are never offered.</p></div></li>
+      </ol>
+      <div class="btns">
+        <a class="btn btn-primary" href="@DMG_URL@">DOWNLOAD bmd</a>
+        <a class="btn" href="@BASE@/guide/#disk">HOW DISK WORKS</a>
+      </div>
+      <p class="dim">Free, offline, macOS 14 or later on Apple silicon.</p>
+    </section>
+
+    <hr>
+    <p>Mac still slow after cleaning up? Space is rarely the reason. See <a href="@BASE@/mac-running-slow/">why a Mac gets slow and how to find out</a>.</p>
+  </article>
+</main>
+<!-- @FOOTER -->
+</body>
+</html>

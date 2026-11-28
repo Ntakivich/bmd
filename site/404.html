@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- @HEAD -->
+<title>Page not found · bmd</title>
+<meta name="robots" content="noindex">
+<style>
+  .lost { text-align: center; padding-top: 64px; }
+  .sad { width: 200px; margin: 0 auto 36px; color: var(--dim); }
+  .sad .tear { fill: var(--accent); animation: tear 2.4s steps(1, end) infinite; }
+  @keyframes tear {
+    0%, 30% { transform: translateY(0); opacity: 0; }
+    35% { transform: translateY(0); opacity: 1; }
+    50% { transform: translateY(1px); }
+    65% { transform: translateY(2px); }
+    80% { transform: translateY(3px); }
+    95%, 100% { transform: translateY(3px); opacity: 0; }
+  }
+  .lost .term { text-align: left; max-width: 560px; margin: 32px auto; }
+  .lost .btns { justify-content: center; }
+  @media (prefers-reduced-motion: reduce) { .sad .tear { animation: none; opacity: 1; } }
+</style>
+</head>
+<body>
+<!-- @HEADER -->
+<main id="main" class="narrow lost">
+  <svg class="sad" viewBox="0 0 20 13" fill="currentColor" shape-rendering="crispEdges" role="img" aria-label="The bmd monster, sad, with a tear running down"><path d="M0 0h2v1h-2zM18 0h2v1h-2zM0 1h2v1h-2zM18 1h2v1h-2zM0 2h2v1h-2zM18 2h2v1h-2zM0 3h3v1h-3zM17 3h3v1h-3zM0 4h20v1h-20zM0 5h20v1h-20zM0 6h1v1h-1zM5 6h10v1h-10zM19 6h1v1h-1zM0 7h20v1h-20zM0 8h6v1h-6zM14 8h6v1h-6zM0 9h4v1h-4zM6 9h8v1h-8zM16 9h4v1h-4zM0 10h20v1h-20zM1 11h18v1h-18zM2 12h3v1h-3zM15 12h3v1h-3z"/><rect class="tear" x="2" y="7" width="1" height="1"/></svg>
+  <h1>404: page not found</h1>
+  <p class="lead">I looked everywhere. It is not on the disk, not in the caches, and not in the Trash either.</p>
+  <div class="term"><span class="p">&gt;</span> find this-page
+  checked 9 pages, 0 caches, 1 sad monster
+  <span class="c">0 results</span>
+<span class="p">&gt;</span> <span class="cursor"></span></div>
+  <p class="dim">Typed the address by hand? Check it for typos. Followed a link here? <a href="@REPO@/issues">Tell us</a>, and the monster will cheer up.</p>
+  <div class="btns">
+    <a class="btn btn-primary" href="@BASE@/">TAKE ME HOME</a>
+    <a class="btn" href="@BASE@/guide/">READ THE GUIDE</a>
+  </div>
+</main>
+<!-- @FOOTER -->
+</body>
+</html>

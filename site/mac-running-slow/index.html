@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- @HEAD -->
+<title>Why is my Mac slow? Find what is using your CPU and memory</title>
+<meta name="description" content="Mac running slow, hot or loud? Find out what is using the CPU and memory, what processes like mds_stores, kernel_task and mediaanalysisd do, and when to wait or act.">
+<link rel="canonical" href="@SITE@/mac-running-slow/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Why is my Mac slow?">
+<meta property="og:description" content="Find what is using your CPU and memory, and what those process names mean.">
+<meta property="og:url" content="@SITE@/mac-running-slow/">
+</head>
+<body>
+<!-- @HEADER -->
+<main id="main" class="narrow">
+  <article>
+    <div class="page-head">
+      <div class="crumbs"><a href="@BASE@/">bmd</a> / how to / mac running slow</div>
+      <h1>Why is my Mac slow?</h1>
+      <p class="lead">A slow, hot or loud Mac almost always has a concrete reason: one app or process that works harder than it should, or not enough memory for what is open. Here is how to find it.</p>
+    </div>
+
+    <nav class="toc" aria-label="On this page">
+      <b>ON THIS PAGE</b>
+      <ol>
+        <li><a href="#activity-monitor">Look in Activity Monitor</a></li>
+        <li><a href="#processes">What those processes are</a></li>
+        <li><a href="#memory">Memory pressure</a></li>
+        <li><a href="#heat">Heat and kernel_task</a></li>
+        <li><a href="#background">Apps in the background</a></li>
+        <li><a href="#basics">The boring fixes that work</a></li>
+        <li><a href="#bmd">Let bmd watch</a></li>
+      </ol>
+    </nav>
+
+    <section id="activity-monitor">
+      <h2>1. Look in Activity Monitor</h2>
+      <p>Open <b>Activity Monitor</b> (Applications &gt; Utilities, or press <kbd>Cmd</kbd> <kbd>Space</kbd> and type its name).</p>
+      <ul>
+        <li><b>CPU tab</b>: click the <b>% CPU</b> column to sort. 100% means one full core, so a busy app can show 300% or more. At the bottom, <b>Idle</b> shows how much of the whole Mac is free.</li>
+        <li><b>Memory tab</b>: the <b>Memory Pressure</b> graph at the bottom matters more than "Memory Used". Green is fine, yellow is tight, red means the Mac is short of memory.</li>
+        <li><b>Energy tab</b>: which apps cost the most battery, and which prevent sleep.</li>
+      </ul>
+      <p>The catch: Activity Monitor shows <em>this moment</em>. The app that made your Mac crawl ten minutes ago may look innocent now. That is why a recording over time helps; see <a href="#bmd">below</a>.</p>
+    </section>
+
+    <section id="processes">
+      <h2>2. What those processes are</h2>
+      <p>Many busy processes are parts of macOS doing their job. These are the ones people ask about most:</p>
+      <div class="scroll">
+        <table class="table">
+          <thead><tr><th>PROCESS</th><th>WHAT IT DOES</th><th>WHAT TO DO</th></tr></thead>
+          <tbody>
+            <tr><td>mds, mds_stores, mdworker</td><td>Spotlight building its search index, often after an update, a big copy or a new disk.</td><td>Leave the Mac on power and let it finish. If it never ends, restart; external disks can be excluded in Spotlight settings.</td></tr>
+            <tr><td>mediaanalysisd, photoanalysisd</td><td>Photos analysing pictures and videos for search, faces and Live Text.</td><td>Mostly runs on power and finishes. Leave the Mac plugged in overnight.</td></tr>
+            <tr><td>backupd</td><td>Time Machine making a backup.</td><td>Normal while a backup runs. The first one takes long.</td></tr>
+            <tr><td>kernel_task</td><td>The core of macOS. High CPU here often means macOS is holding the CPU back to cool down.</td><td>See <a href="#heat">heat</a> below.</td></tr>
+            <tr><td>WindowServer</td><td>Draws everything on screen.</td><td>High with many windows, external displays or animations. Close what you do not need.</td></tr>
+            <tr><td>Web Content, WebKit, browser helpers</td><td>Single web pages and tabs.</td><td>Find the heavy tab in the browser's own task manager and close it.</td></tr>
+            <tr><td>softwareupdated, installd</td><td>Downloading or preparing updates.</td><td>Let it finish, then install the update.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Not in the list and you do not recognise it? Look at <b>where it lives</b>: double-click it in Activity Monitor and check <b>Open Files and Ports</b> for its path. Programs in <code>/System</code> belong to macOS. Something unsigned running from Downloads or a temporary folder deserves a closer look: see <a href="@BASE@/check-mac-for-malware/">how to check a Mac for malware</a>.</p>
+    </section>
+
+    <section id="memory">
+      <h2>3. Memory pressure</h2>
+      <p>When memory runs short, macOS compresses it and then swaps it to disk. The Mac stays usable, but everything gets sluggish. Signs: memory pressure in yellow or red, a large <b>Swap Used</b> value, beach balls when switching apps.</p>
+      <ul>
+        <li>Close browser tabs and apps you are not using. A few heavy tabs can use more memory than a big app.</li>
+        <li>Watch for an app whose memory <em>only grows</em> over hours: that is often a leak. Restarting the app frees it.</li>
+        <li>Restart the Mac once in a while; it clears everything at once.</li>
+      </ul>
+    </section>
+
+    <section id="heat">
+      <h2>4. Heat and kernel_task</h2>
+      <p>When the Mac gets too warm, macOS slows things down to protect it. In Activity Monitor this often looks like <b>kernel_task</b> using lots of CPU: it keeps the CPU away from the apps that heat it up.</p>
+      <ul>
+        <li>Find the app that works hard (sort by % CPU) and quit or pause it.</li>
+        <li>Give the Mac air: hard surface, vents free, no direct sun.</li>
+        <li>On a laptop, charging and an external display add heat too.</li>
+      </ul>
+      <p>Apple silicon Macs rarely get hot enough to slow down. If yours does often, something is working much harder than it should.</p>
+    </section>
+
+    <section id="background">
+      <h2>5. Apps in the background</h2>
+      <p>Many apps keep working when you are not using them: syncing, indexing, checking for updates, running a helper. Each one is small; together they cost speed and battery.</p>
+      <ul>
+        <li>Open <b>System Settings &gt; General &gt; Login Items</b> (on newer macOS <b>Login Items &amp; Extensions</b>). The top list starts apps at login; <b>Allow in the Background</b> lists helpers that may run any time. Switch off what you do not need.</li>
+        <li>In each app's own settings, look for sync, background refresh or "open at login" and turn off what you do not use.</li>
+        <li>Quit apps you are done with instead of leaving them open in the Dock.</li>
+      </ul>
+    </section>
+
+    <section id="basics">
+      <h2>6. The boring fixes that work</h2>
+      <ul>
+        <li><b>Restart.</b> It clears memory, stuck processes and runaway helpers.</li>
+        <li><b>Update macOS and your apps.</b> Many slowdowns are bugs fixed in an update.</li>
+        <li><b>Keep some free space.</b> macOS needs room for swap and updates. If storage is nearly full, see <a href="@BASE@/free-up-space-on-mac/">how to free up space</a>.</li>
+        <li><b>Give background work time.</b> After a big update or migration, Spotlight and Photos may be busy for a day or two.</li>
+      </ul>
+    </section>
+
+    <section id="bmd">
+      <h2>Let bmd watch for you</h2>
+      <p>Activity Monitor shows one moment. bmd's <b>WATCH</b> records your Mac while you work, for ten minutes or a whole day, and then tells you in plain words what was heavy and why.</p>
+      <figure>
+        <img class="shot" src="@BASE@/assets/img/watch.png" width="1360" height="1520" loading="lazy" alt="bmd WATCH live view: RIGHT NOW explains that mediaanalysisd keeps 2.1 cores busy because macOS is analysing photos">
+        <figcaption>RIGHT NOW: what keeps the Mac busy this moment, and what it is.</figcaption>
+      </figure>
+      <ul>
+        <li><b>RIGHT NOW</b> names what is busy, explains macOS processes like the ones above, and says whether to wait or act.</li>
+        <li>The report lists apps that worked in the background, memory that kept growing, programs that restarted over and over, and when the Mac got warm.</li>
+        <li><b>IMPROVE</b> turns it into a health score and a short to-do list.</li>
+      </ul>
+      <div class="btns">
+        <a class="btn btn-primary" href="@DMG_URL@">DOWNLOAD bmd</a>
+        <a class="btn" href="@BASE@/guide/#watch">HOW WATCH WORKS</a>
+      </div>
+      <p class="dim">Free, offline, macOS 14 or later on Apple silicon. Watching costs well under 1% CPU.</p>
+    </section>
+  </article>
+</main>
+<!-- @FOOTER -->
+</body>
+</html>

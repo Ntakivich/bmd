@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- @HEAD -->
+<title>How to use bmd: DISK, WATCH and IMPROVE explained</title>
+<meta name="description" content="The bmd guide: clean up your Mac with DISK, find what slows it down with WATCH, and follow the advice in IMPROVE. Three routines from a 15-minute tidy-up to a full-day check.">
+<link rel="canonical" href="@SITE@/guide/">
+<meta property="og:title" content="How to use bmd">
+<meta property="og:description" content="DISK, WATCH and IMPROVE explained, with three routines from a 15-minute tidy-up to a full-day check.">
+<meta property="og:url" content="@SITE@/guide/">
+</head>
+<body>
+<!-- @HEADER -->
+<main id="main" class="narrow">
+  <div class="page-head">
+    <div class="crumbs"><a href="@BASE@/">bmd</a> / guide</div>
+    <h1>How to use bmd</h1>
+    <p class="lead">bmd has three sections, one button each at the top of the window. DISK frees space, WATCH finds what keeps your Mac busy, IMPROVE turns both into a to-do list.</p>
+  </div>
+
+  <nav class="toc" aria-label="On this page">
+    <b>ON THIS PAGE</b>
+    <ol>
+      <li><a href="#routines">Three routines</a></li>
+      <li><a href="#disk">DISK</a></li>
+      <li><a href="#labels">SAFE and ATTENTION</a></li>
+      <li><a href="#leftovers">Leftovers of removed apps</a></li>
+      <li><a href="#watch">WATCH</a></li>
+      <li><a href="#report">Reading a WATCH report</a></li>
+      <li><a href="#improve">IMPROVE</a></li>
+      <li><a href="#tips">Good to know</a></li>
+    </ol>
+  </nav>
+
+  <section id="routines">
+    <h2>Three routines</h2>
+    <p>Not installed yet? <a href="@BASE@/install/">Start here</a>.</p>
+
+    <h3>Quick tidy-up · about 15 minutes, once a month</h3>
+    <p>For anyone who wants space back and a quick health check.</p>
+    <ol>
+      <li>Open <b>DISK</b> and press <span class="ui">SCAN</span>. A full scan of the startup disk usually takes a few minutes.</li>
+      <li>Look at the top number: <b>SAFE TO DELETE</b>. Those items are already ticked. Expand any you are curious about; each one says what it is.</li>
+      <li>Press <span class="ui">TRASH SELECTED</span> and confirm.</li>
+      <li>Empty the Trash. Space is free only after that. bmd's <span class="ui">OPEN TRASH</span> button takes you there.</li>
+      <li>Open <b>WATCH</b>, choose <span class="ui">10 MIN</span>, press <span class="ui">START WATCH</span>, and keep working as usual.</li>
+      <li>When it is done, open <b>IMPROVE</b>. Read the score, then the <b>TO DO</b> list from the top. Fix what is easy, ignore the rest, close bmd.</li>
+    </ol>
+    <div class="note"><p><b>Look out for:</b> items marked <span class="tag tag-att">ATTENTION</span> are not ticked for a reason. Leave them unless you know you do not need them.</p></div>
+
+    <h3>Deep look · an hour or a day, when something feels off</h3>
+    <p>For a Mac that got slow, hot or loud, a battery that drains faster than it used to, or just to know what runs on your Mac.</p>
+    <ol>
+      <li>In <b>WATCH</b>, choose <span class="ui">1 HOUR</span> or <span class="ui">1 DAY</span> and start.</li>
+      <li>Close the window. bmd keeps watching from the menu bar, where the monster shows that a session is running.</li>
+      <li>Use your Mac the way you normally do, including the moments it usually struggles. Leave it idle for a while too: some programs only get busy when you are away.</li>
+      <li>When the session ends, open the report. Read <b>WORTH A LOOK</b> from the top: each entry says <b>WHY</b> it is there, how to <b>CHECK</b> it yourself and what to <b>DO</b>.</li>
+      <li>Open <b>IMPROVE</b>: <b>HARDEST LATELY</b> shows how the Mac took its hardest session of the week.</li>
+    </ol>
+    <div class="note"><p><b>Look out for:</b> apps that kept working in the background, memory that only grew, programs that restarted over and over, and anything you do not recognise. A busy part of macOS (Spotlight, Photos, Time Machine) is usually normal work that ends by itself; the report says what it is doing.</p></div>
+
+    <h3>Keep an eye on it · always on</h3>
+    <p>For people who want to notice changes as they happen: a new background item after installing something, an app that suddenly runs hot.</p>
+    <ol>
+      <li>In <b>WATCH</b>, tick <b>Open bmd when I log in</b>. If macOS says the item is switched off, bmd tells you and opens the right page in System Settings.</li>
+      <li>Choose <span class="ui">UNTIL STOPPED</span> and start.</li>
+      <li>When the fan spins up or the Mac stutters, click the monster in the menu bar: it shows the busiest app, and <b>Live View</b> opens <b>RIGHT NOW</b>, which names what is busy and what it is.</li>
+      <li>Every few days, stop the session and read the report, then start a new one.</li>
+    </ol>
+    <div class="note"><p><b>Look out for:</b> new background items you did not expect, unsigned programs in unusual folders, and names that imitate Apple or a well-known company. See <a href="@BASE@/check-mac-for-malware/">how to check a Mac for malware</a>.</p></div>
+  </section>
+
+  <section id="disk">
+    <h2>DISK</h2>
+    <figure>
+      <img class="shot" src="@BASE@/assets/img/disk.png" width="1360" height="1520" loading="lazy" alt="DISK results: 37 GB safe to delete and 38 GB to review, filters, and leftovers of a removed app with their path and buttons">
+      <figcaption>Results of a scan, with one leftover expanded.</figcaption>
+    </figure>
+    <p>DISK scans the disk or folder you gave it and lists what can go, biggest first, grouped by kind. At the top:</p>
+    <ul>
+      <li><b>SAFE TO DELETE</b>: the space you get back by trashing the ticked items. <b>TO REVIEW</b>: the space in items that need your judgement. The bar shows both.</li>
+      <li>How much changed since your last scan, and which places grew.</li>
+      <li>How much the Trash holds, because that space is not free until you empty it.</li>
+    </ul>
+    <p>Filters narrow the list: <span class="ui">SAFE</span>, <span class="ui">ATTENTION</span>, <span class="ui">OLD APPS</span> (leftovers of removed apps and apps you have not opened for a long time) and <span class="ui">DUPES</span> (copies of the same big file).</p>
+    <p>Click a row to expand it. You see what it is, when it was last used, its full path, and two buttons: <span class="ui">SHOW IN FINDER</span> and <span class="ui">TRASH</span>. <span class="ui">TRASH SELECTED</span> at the bottom moves everything ticked, after one confirmation.</p>
+
+    <h3>What DISK finds</h3>
+    <ul>
+      <li><b>Caches and logs</b> that apps rebuild by themselves.</li>
+      <li><b>Developer leftovers</b>: Xcode build data, old simulators and device support files, <code>node_modules</code> of projects you have not touched in a while, Python virtual environments, package manager caches (npm, Yarn, pip, Gradle, Cargo, Go, Homebrew), Docker and virtual machine images, Android and editor caches.</li>
+      <li><b>Leftovers of removed apps</b>: settings, support files, caches and background items that stayed after the app was dragged to the Trash.</li>
+      <li><b>Apps you do not use</b>: apps not opened for a long time.</li>
+      <li><b>Duplicates</b> of big files, and <b>large old files</b> where you keep your own things.</li>
+      <li><b>Data of installed apps</b> that grew very large, with advice to clean it from inside the app. These are pointed at, not trashed.</li>
+    </ul>
+
+    <h3>Scan types</h3>
+    <ul>
+      <li><span class="ui">SCAN</span> or <span class="ui">FULL SCAN</span>: everything you gave bmd access to.</li>
+      <li><span class="ui">QUIET SCAN</span>: without Full Disk Access, scans without a single question from macOS and leaves out Desktop, Documents, Downloads and other apps' data.</li>
+      <li><span class="ui">RESCAN</span>: run again after you cleaned up, or when the list says something changed since the scan.</li>
+    </ul>
+
+    <h3 id="labels">SAFE and ATTENTION</h3>
+    <div class="scroll">
+      <table class="table">
+        <thead><tr><th>LABEL</th><th>MEANS</th><th>TICKED?</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tag tag-safe">SAFE</span></td><td>Data that is rebuilt when needed, or that belongs to nothing on your Mac any more: caches, build output, leftovers of apps that are gone.</td><td>Yes</td></tr>
+          <tr><td><span class="tag tag-att">ATTENTION</span></td><td>Deleting it has a consequence you should judge: a device backup, an app's settings, a big file of yours, an app you might still want.</td><td>Never</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Some items are shown but cannot be trashed from bmd: things in the system's <code>/Library</code> folder (press <span class="ui">SHOW IN FINDER</span> and move them yourself; Finder asks for your password), and things a tool cleans better than deleting files, where bmd shows the command to use.</p>
+    <p>Before anything moves, bmd checks again that the item is still exactly what the scan saw. If something changed, it refuses and asks you to scan again.</p>
+
+    <h3 id="leftovers">Leftovers of removed apps</h3>
+    <p>Dragging an app to the Trash leaves its files in your Library. bmd recognises them in several ways, strongest first:</p>
+    <ol>
+      <li>It remembers the apps it has seen on your Mac, so when one disappears, its files become leftovers.</li>
+      <li>macOS's installer log says which apps were installed, and when.</li>
+      <li>A catalogue of where about 4,200 apps keep their files, distilled from Homebrew's public data.</li>
+      <li>Files named after an app's identifier that nothing installed owns any more.</li>
+    </ol>
+    <p>Matches by folder name alone are only ever <span class="tag tag-att">ATTENTION</span>, never ticked.</p>
+  </section>
+
+  <section id="watch">
+    <h2>WATCH</h2>
+    <figure>
+      <img class="shot" src="@BASE@/assets/img/watch-hub.png" width="1360" height="1010" loading="lazy" alt="WATCH start screen: choose 10 MIN, 1 HOUR, 1 DAY or UNTIL STOPPED, START WATCH, Open bmd when I log in, and the session history">
+      <figcaption>Choose a length and start. Past sessions are kept for 30 days.</figcaption>
+    </figure>
+    <p>WATCH samples your Mac every few seconds while you work: which apps use the CPU, GPU and memory, the network, the battery and how warm the Mac gets. It also checks who signed each program, where it lives, and how background items start.</p>
+    <p>Choose <span class="ui">10 MIN</span>, <span class="ui">1 HOUR</span>, <span class="ui">1 DAY</span> or <span class="ui">UNTIL STOPPED</span>, then <span class="ui">START WATCH</span>. You can close the window: bmd keeps watching from the menu bar and has the report ready when you stop it or the time is up.</p>
+
+    <h3>The live view</h3>
+    <figure>
+      <img class="shot" src="@BASE@/assets/img/watch.png" width="1360" height="1520" loading="lazy" alt="WATCH live view: CPU, memory, processes, the busiest app and bmd's own cost, a running log, and a RIGHT NOW note">
+    </figure>
+    <ul>
+      <li><b>CPU NOW</b>, <b>MEMORY NOW</b>, <b>PROCESSES</b>, <b>BUSIEST NOW</b>, and what <b>bmd ITSELF</b> costs.</li>
+      <li><b>RIGHT NOW</b> explains in words what keeps the Mac busy at this moment, for example macOS analysing photos, and whether it is anything to worry about.</li>
+      <li><span class="ui">LAST 5 MIN</span> shows what just happened: quit something and it drops out within a minute or two. <span class="ui">WHOLE SESSION</span> shows everything so far.</li>
+    </ul>
+  </section>
+
+  <section id="report">
+    <h3>Reading a WATCH report</h3>
+    <figure>
+      <img class="shot" src="@BASE@/assets/img/watch-report.png" width="1360" height="1520" loading="lazy" alt="A WATCH report: charts for CPU, memory, GPU, network and battery, and WORTH A LOOK with an unsigned program running from Downloads, explained with WHY, CHECK and DO">
+      <figcaption>A report from a one-hour session, with sample data.</figcaption>
+    </figure>
+    <p><b>Charts</b> show CPU, memory, GPU, network and battery over the session. In CPU, memory and GPU each row is 10%; bright is the average, dim the highest moment.</p>
+    <p><b>WORTH A LOOK</b> lists at most ten programs or background items that stood out, most important first. <span class="tag tag-att">LOOK</span> means check it; <span class="tag">INFO</span> is good to know. Open one to see:</p>
+    <ul>
+      <li><b>WHY</b>: the evidence from this session, with numbers.</li>
+      <li><b>CHECK</b>: how to verify it yourself, in Finder or Activity Monitor.</li>
+      <li><b>DO</b>: what to do about it.</li>
+      <li><b>STOP</b>: how to quit it, or keep a background item from starting.</li>
+      <li><b>DIG DEEPER IN TERMINAL</b>: ready-made commands built from the real path, such as who signed it or what started it. <span class="ui">COPY COMMAND</span> puts one on the clipboard. bmd never runs them or stops anything itself.</li>
+    </ul>
+    <p>Below that: <b>ENERGY</b> (an estimate, folded away unless an app stood out), the apps that used the most, and what watching itself cost.</p>
+
+    <h3>What WATCH notices</h3>
+    <ul>
+      <li>Apps that keep working in the background while you are not using them, or after you switched away.</li>
+      <li>Memory that only grows, and programs that restart over and over.</li>
+      <li>Unsigned programs running from unusual places, such as Downloads or temporary folders.</li>
+      <li>Background items (launch agents and daemons) that run a hidden script, whose program is gone, or that are new since earlier sessions.</li>
+      <li>Names that imitate Apple or a well-known company, and programs posing as parts of macOS.</li>
+      <li>Parts of macOS hard at work (Spotlight, photo analysis, backups), with what they are doing and whether to wait it out.</li>
+      <li>Memory pressure and heat, when they happen.</li>
+    </ul>
+    <p>Sessions are kept for 30 days. Delete one with the <b>×</b> next to it in the history.</p>
+  </section>
+
+  <section id="improve">
+    <h2>IMPROVE</h2>
+    <figure>
+      <img class="shot" src="@BASE@/assets/img/checkup.png" width="1360" height="1520" loading="lazy" alt="IMPROVE: HP 72 of 100, bars for storage, memory, CPU and heat, battery and background, HARDEST LATELY, and the settings CHECKUP">
+      <figcaption>The health score, its five parts, and the settings checkup.</figcaption>
+    </figure>
+    <p>IMPROVE reads your last scan and your last WATCH session and turns them into one score, <b>HP</b> out of 100, with how it changed. The monster says how it feels and what bothers it most. <b>CONFIDENCE</b> says how much bmd had to go on: a 10-minute session tells less than a day.</p>
+    <p>Five parts make up the score: <b>STORAGE</b>, <b>MEMORY</b>, <b>CPU &amp; HEAT</b>, <b>BATTERY</b> and <b>BACKGROUND &amp; SAFETY</b>, each with the numbers behind it. <b>HARDEST LATELY</b> shows the hardest session of the week and how the Mac coped; using a Mac hard is no fault, so it does not lower the score.</p>
+    <ul>
+      <li><b>TO DO</b>: advice from your data, sorted as <span class="ui">DO FIRST</span>, <span class="ui">WORTH IT</span> and <span class="ui">NICE TO DO</span>. Each tip says what it is based on.</li>
+      <li><b>CHECKUP</b>: settings worth a look, from Apple's own guides (updates, firewall, FileVault, lock screen and more). What bmd can read is checked for you; tick off the rest once you have looked. <span class="ui">OPEN SETTINGS</span> and <span class="ui">READ ARTICLE</span> take you there.</li>
+      <li><b>EARLIER</b>: tips from the last week that no longer apply.</li>
+    </ul>
+    <p>Old scan or no session yet? The <b>SCAN</b> and <b>WATCH</b> boxes start one from here. <span class="ui">REFRESH</span> reads everything again.</p>
+  </section>
+
+  <section id="tips">
+    <h2>Good to know</h2>
+    <ul>
+      <li><b>Nothing is deleted.</b> Everything goes to the Trash. Put it back from there if you need it.</li>
+      <li><b>Trust, but read.</b> bmd explains every item. If an explanation does not fit what you know about your Mac, leave the item and <a href="@REPO@/issues">tell us</a>.</li>
+      <li><b>Short sessions say less.</b> A 10-minute session catches what is busy now. Background habits, slow memory growth and restart loops show up over an hour or more.</li>
+      <li><b>Your own cost.</b> Every report ends with what watching cost. It is usually well under 1% CPU.</li>
+      <li><b>Private by design.</b> Scans and sessions stay in bmd's own folder on your Mac. bmd has no network access. More on the <a href="@BASE@/privacy/">privacy page</a>.</li>
+    </ul>
+  </section>
+</main>
+<!-- @FOOTER -->
+</body>
+</html>

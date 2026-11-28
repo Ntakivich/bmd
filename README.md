@@ -4,6 +4,8 @@
 
 A small 8-bit Mac utility that finds what can go, watches what is busy, and tells you what to do about it. Offline, sandboxed, free and open source.
 
+**Website, install guide and how-tos: [ntakivich.github.io/bmd](https://ntakivich.github.io/bmd/)**
+
 | DISK | WATCH | IMPROVE |
 |---|---|---|
 | ![DISK: leftovers of removed apps](docs/images/disk.png) | ![WATCH: the live view](docs/images/watch.png) | ![IMPROVE: health and advice](docs/images/improve.png) |
@@ -14,7 +16,7 @@ A small 8-bit Mac utility that finds what can go, watches what is busy, and tell
 
 ## Download
 
-Needs macOS 14 or later on Apple silicon. Get the disk image from [Releases](https://github.com/Ntakivich/bmd/releases) and follow [docs/INSTALL.md](docs/INSTALL.md): the app is not notarised by Apple, so the first launch takes one extra confirmation.
+Needs macOS 14 or later on Apple silicon. Get the disk image from [Releases](https://github.com/Ntakivich/bmd/releases) and follow [docs/INSTALL.md](docs/INSTALL.md) (or the [illustrated version](https://ntakivich.github.io/bmd/install/)): the app is not notarised by Apple, so the first launch takes one extra confirmation.
 
 ## What it can and cannot do to your Mac
 
@@ -49,7 +51,8 @@ Without a certificate the build is ad hoc signed, and macOS forgets Full Disk Ac
 | `Packages/BMDCore` | All logic, no UI: scanner, rules, classifier, leftover detection, sampler, store, reports, health |
 | `Packages/BMDCore/Sources/BMDCore/Resources` | Rules and advice, as data |
 | `App` | SwiftUI app: design system, the three sections, the menu bar item |
-| `scripts` | Build, test, package, icon and data scripts |
+| `scripts` | Build, test, package, icon, data and website scripts |
+| `site` | The website: plain HTML and CSS, published to GitHub Pages by `.github/workflows/pages.yml` |
 
 Tools:
 
@@ -63,6 +66,12 @@ swift run -c release bmd-watch 120           # a two-minute WATCH session, as te
 ```
 
 `BMD_OUT` builds somewhere other than `build/`. `BMD_DATA` keeps test data out of your own history.
+
+**The website.** `site/` holds the pages; `scripts/build-site.sh` adds the shared header and footer and the newest release's version, links and checksums (via `gh`). To look at it locally:
+
+```sh
+SITE_URL=http://localhost:8000 scripts/build-site.sh && python3 -m http.server -d build/site 8000
+```
 
 **Adding a cleanup rule.** Add an entry to `disk-rules.json`. A test builds a fixture from each rule's own pattern, and catalog validation rejects rules that target protected locations.
 

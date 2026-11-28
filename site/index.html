@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- @HEAD -->
+<title>bmd: free Mac cleaner and activity monitor, offline and open source</title>
+<meta name="description" content="Free up space on your Mac, see what slows it down and spot suspicious background apps. bmd is a small, free, open-source app for macOS: offline, sandboxed, and it only ever moves files to the Trash.">
+<link rel="canonical" href="@SITE@/">
+<meta property="og:title" content="bmd: clean up your Mac, see what slows it down">
+<meta property="og:description" content="A small, free, open-source Mac app that finds what can go, watches what keeps your Mac busy and tells you what to do. Offline and sandboxed.">
+<meta property="og:url" content="@SITE@/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "bmd",
+  "description": "A free, open-source Mac utility that finds caches, leftovers of removed apps and other clutter, watches which apps keep the Mac busy, points out suspicious background items and turns it all into a health score with advice.",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "macOS 14 or later, Apple silicon",
+  "softwareVersion": "@VERSION@",
+  "downloadUrl": "@DMG_URL@",
+  "url": "@SITE@/",
+  "image": "@SITE@/assets/img/og.png",
+  "screenshot": "@SITE@/assets/img/disk.png",
+  "license": "https://opensource.org/licenses/MIT",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "codeRepository": "@REPO@"
+}
+</script>
+</head>
+<body>
+<!-- @HEADER -->
+<main id="main">
+  <div class="wrap">
+    <section class="hero">
+      <div>
+        <span class="kicker">FREE · OPEN SOURCE · OFFLINE</span>
+        <h1>Clean up your Mac.<br>See what slows it down.</h1>
+        <p class="lead">bmd is a small Mac app that finds what can go, watches what keeps your Mac busy, and tells you in plain words what to do about it.</p>
+        <div class="btns">
+          <a class="btn btn-primary" href="@DMG_URL@">DOWNLOAD FOR MAC</a>
+          <a class="btn" href="@BASE@/install/">HOW TO INSTALL</a>
+        </div>
+        <p class="meta">Version @VERSION@ · @DMG_SIZE@ · macOS 14 or later · Apple silicon (M1 and newer)</p>
+      </div>
+      <!-- @MONSTER -->
+    </section>
+
+    <div class="term" aria-label="What bmd does, as a terminal"><span class="p">&gt;</span> scan /           <span class="c">37 GB safe to delete, 38 GB to review</span>
+<span class="p">&gt;</span> watch 10 min    <span class="c">Messenger kept working in the background</span>
+<span class="p">&gt;</span> improve         <span class="c">HP 72/100, 6 things to do</span> <span class="cursor"></span></div>
+
+    <h2 id="what">Three buttons, three jobs</h2>
+    <div class="grid3">
+      <article class="box card">
+        <img class="shot" src="@BASE@/assets/img/disk.png" width="1360" height="1520" loading="lazy" alt="DISK: 37 GB safe to delete, with leftovers of a removed app expanded and explained">
+        <h3>DISK: free up space</h3>
+        <ul>
+          <li>Caches, logs and developer leftovers (Xcode, Node, Python, Docker and more)</li>
+          <li>What apps you removed left behind</li>
+          <li>Apps you never open, duplicates, big old files</li>
+          <li>Every item says what it is and whether it is <span class="tag tag-safe">SAFE</span> or needs your <span class="tag tag-att">ATTENTION</span></li>
+        </ul>
+      </article>
+      <article class="box card">
+        <img class="shot" src="@BASE@/assets/img/watch.png" width="1360" height="1520" loading="lazy" alt="WATCH: live view with CPU and memory, the busiest app, and a RIGHT NOW note explaining a busy macOS process">
+        <h3>WATCH: see what is busy</h3>
+        <ul>
+          <li>Runs for 10 minutes, an hour, a day or until you stop it</li>
+          <li><b>RIGHT NOW</b> says in words what keeps the Mac busy at this moment</li>
+          <li>The report names heavy, odd and suspicious programs, with how to check and stop each one</li>
+        </ul>
+      </article>
+      <article class="box card">
+        <img class="shot" src="@BASE@/assets/img/improve.png" width="1360" height="1520" loading="lazy" alt="IMPROVE: health score 72 of 100 with bars for storage, memory, CPU, battery and background, and a to-do list">
+        <h3>IMPROVE: know what to do</h3>
+        <ul>
+          <li>One health score from your last scan and WATCH session</li>
+          <li>A short to-do list, most important first</li>
+          <li>A settings checkup based on Apple's own guides</li>
+          <li>A monster that tells you how your Mac feels</li>
+        </ul>
+      </article>
+    </div>
+
+    <h2 id="routines">Pick a routine</h2>
+    <p class="dim">You do not need to read a manual. Most people use bmd in one of these three ways.</p>
+    <div class="grid3">
+      <article class="box box-safe routine">
+        <span class="time">ABOUT 15 MINUTES · MONTHLY</span>
+        <h3>Quick tidy-up</h3>
+        <ol>
+          <li><b>DISK</b>: scan, keep the <span class="tag tag-safe">SAFE</span> items ticked, press <span class="ui">TRASH SELECTED</span>, then empty the Trash.</li>
+          <li><b>WATCH</b>: start a 10-minute session and keep working as usual.</li>
+          <li><b>IMPROVE</b>: read the score and the to-do list. Done.</li>
+        </ol>
+      </article>
+      <article class="box box-acc routine">
+        <span class="time">AN HOUR OR A DAY · WHEN SOMETHING FEELS OFF</span>
+        <h3>Deep look</h3>
+        <ol>
+          <li>Start a <span class="ui">1 HOUR</span> or <span class="ui">1 DAY</span> WATCH session and close the window.</li>
+          <li>Work, browse, leave the Mac idle for a while: bmd keeps watching from the menu bar.</li>
+          <li>Open the report and go through <b>WORTH A LOOK</b>: what ran in the background, what kept growing, what looked odd.</li>
+        </ol>
+      </article>
+      <article class="box box-att routine">
+        <span class="time">ALWAYS ON · FOR THE CURIOUS</span>
+        <h3>Keep an eye on it</h3>
+        <ol>
+          <li>Tick <b>Open bmd when I log in</b> and start <span class="ui">UNTIL STOPPED</span>.</li>
+          <li>When the fan spins up or the Mac feels slow, open the live view: <b>RIGHT NOW</b> names the reason.</li>
+          <li>New background items, unsigned programs and look-alike names show up in the report.</li>
+        </ol>
+      </article>
+    </div>
+    <p><a href="@BASE@/guide/#routines">Each routine step by step, with what to look out for</a></p>
+
+    <h2 id="safe">What bmd never does</h2>
+    <div class="grid2">
+      <div class="box">
+        <h3>It never goes online</h3>
+        <p>The app has no network access at all. macOS enforces this; bmd cannot turn it on. No account, no tracking, no ads, no upsell.</p>
+      </div>
+      <div class="box">
+        <h3>It never deletes anything</h3>
+        <p>Items you pick go to the Trash, after you confirm. Changed your mind? Put them back from the Trash.</p>
+      </div>
+      <div class="box">
+        <h3>It never touches your private places</h3>
+        <p>Keychains, SSH keys, Mail, Messages, Photos libraries, iCloud Drive and system folders are never offered, even if a rule or a strange file name asks for it.</p>
+      </div>
+      <div class="box">
+        <h3>It never pretends to be an antivirus</h3>
+        <p>WATCH points out programs worth a look and tells you how to check them. It cannot prove that something is safe or harmful, and it says so.</p>
+      </div>
+    </div>
+    <p><a href="@BASE@/privacy/">More on privacy and safety</a></p>
+
+    <h2 id="install">Install in a minute</h2>
+    <ol class="steps">
+      <li><div><h3>Download and drag</h3><p>Open the disk image and drag <b>bmd</b> onto <b>Applications</b>.</p></div></li>
+      <li><div><h3>Allow it once</h3><p>bmd is not notarised by Apple yet, so macOS asks you to confirm the first launch: <b>System Settings &gt; Privacy &amp; Security &gt; Open Anyway</b>.</p></div></li>
+      <li><div><h3>Two switches</h3><p>Pick your startup disk and switch on Full Disk Access. bmd walks you through both, then never asks again.</p></div></li>
+    </ol>
+    <div class="btns">
+      <a class="btn btn-primary" href="@DMG_URL@">DOWNLOAD</a>
+      <a class="btn" href="@BASE@/install/">STEP BY STEP, WITH PICTURES</a>
+    </div>
+
+    <h2 id="guides">Questions bmd helps with</h2>
+    <ul class="guides">
+      <li><a href="@BASE@/free-up-space-on-mac/"><b>How to free up space on a Mac</b><span>System Data, caches, leftovers of removed apps, developer junk: what is safe to delete and what is not.</span></a></li>
+      <li><a href="@BASE@/mac-running-slow/"><b>Why is my Mac slow?</b><span>Find what is using your CPU and memory, and what those odd process names mean.</span></a></li>
+      <li><a href="@BASE@/check-mac-for-malware/"><b>How to check a Mac for malware</b><span>Background items, unsigned programs and look-alike names: how to spot them and what to do.</span></a></li>
+      <li><a href="@BASE@/faq/"><b>Is bmd safe? Why does macOS warn?</b><span>Answers to what people ask before they install it.</span></a></li>
+    </ul>
+  </div>
+</main>
+<!-- @FOOTER -->
+</body>
+</html>

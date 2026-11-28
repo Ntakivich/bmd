@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- @HEAD -->
+<title>Install bmd on your Mac: download, first launch and setup</title>
+<meta name="description" content="Download bmd, open it past the macOS warning with Open Anyway, pick your disk and switch on Full Disk Access. Step by step, with what to look out for on the first run.">
+<link rel="canonical" href="@SITE@/install/">
+<meta property="og:title" content="Install bmd on your Mac">
+<meta property="og:description" content="Download, first launch past the macOS warning, two switches, and what to look out for.">
+<meta property="og:url" content="@SITE@/install/">
+</head>
+<body>
+<!-- @HEADER -->
+<main id="main" class="narrow">
+  <div class="page-head">
+    <div class="crumbs"><a href="@BASE@/">bmd</a> / install</div>
+    <h1>Install bmd</h1>
+    <p class="lead">Five minutes, once. macOS asks you to confirm the first launch, then bmd asks for two permissions, and after that it just opens.</p>
+  </div>
+
+  <nav class="toc" aria-label="On this page">
+    <b>ON THIS PAGE</b>
+    <ol>
+      <li><a href="#download">Download</a></li>
+      <li><a href="#open">Open it the first time</a></li>
+      <li><a href="#why">Why macOS warns</a></li>
+      <li><a href="#setup">Two switches</a></li>
+      <li><a href="#first-run">Your first run</a></li>
+      <li><a href="#update">Update</a></li>
+      <li><a href="#remove">Remove</a></li>
+    </ol>
+  </nav>
+
+  <section id="download">
+    <h2>1. Download</h2>
+    <p>You need a Mac with Apple silicon (M1 or newer) and macOS 14 Sonoma or later. Not sure? Apple menu &gt; <b>About This Mac</b>: the <b>Chip</b> line says Apple M-something.</p>
+    <div class="box box-acc dl">
+      <div>
+        <strong class="display" style="font-size:14px">bmd @VERSION@</strong>
+        <p class="dim" style="margin:8px 0 0">Disk image, @DMG_SIZE@. Free, MIT licensed.</p>
+      </div>
+      <a class="btn btn-primary" href="@DMG_URL@">DOWNLOAD .DMG</a>
+    </div>
+    <p style="margin-top:16px">Prefer a zip? <a href="@ZIP_URL@">bmd-@VERSION@.zip</a>. All versions are on the <a href="@REPO@/releases">releases page</a>. Download bmd only from here or from that page.</p>
+    <h3>Check the download (optional)</h3>
+    <p>To be sure the file is exactly the one that was published, open Terminal and run:</p>
+    <div class="term">shasum -a 256 ~/Downloads/bmd-@VERSION@.dmg</div>
+    <p>The line it prints must match this one:</p>
+    <p class="sha">@DMG_SHA@  bmd-@VERSION@.dmg<br>@ZIP_SHA@  bmd-@VERSION@.zip</p>
+  </section>
+
+  <section id="open">
+    <h2>2. Open it the first time</h2>
+    <ol class="steps">
+      <li><div><h3>Drag it to Applications</h3><p>Open the downloaded disk image and drag <b>bmd</b> onto the <b>Applications</b> folder next to it. From the zip: double-click to unzip, then drag bmd into Applications.</p></div></li>
+      <li><div><h3>Double-click bmd</h3><p>macOS says it could not verify that bmd is free of malware. Click <b>Done</b>. Not <b>Move to Trash</b>.</p></div></li>
+      <li><div><h3>Open Anyway</h3><p>Open <b>System Settings &gt; Privacy &amp; Security</b> and scroll down to <b>Security</b>. Next to the message about bmd, click <b>Open Anyway</b>, then confirm with your password or Touch ID.</p></div></li>
+      <li><div><h3>That was the last time</h3><p>bmd opens. From now on it opens like any other app.</p></div></li>
+    </ol>
+    <div class="note note-acc"><p><b>On macOS 14 Sonoma</b> it is shorter: right-click bmd in Applications, choose <b>Open</b>, then <b>Open</b> again.</p></div>
+  </section>
+
+  <section id="why">
+    <h2>Why macOS warns</h2>
+    <p>Apple checks apps it <em>notarises</em>, and notarising needs a paid developer membership. bmd is a free spare-time project and is not notarised yet, so macOS cannot vouch for it and asks you instead. The warning is about the missing Apple check, not about anything found in bmd.</p>
+    <p>What you can rely on instead:</p>
+    <ul>
+      <li>The <a href="@REPO@">source code</a> is public, and you can <a href="@REPO@#build-it-yourself">build it yourself</a>.</li>
+      <li>The app runs in Apple's App Sandbox without any network access, so it cannot send anything anywhere.</li>
+      <li>It is signed with the hardened runtime, so other programs cannot inject code into it.</li>
+      <li>The checksum above lets you confirm your file is the published one.</li>
+    </ul>
+  </section>
+
+  <section id="setup">
+    <h2>3. Two switches, then no more questions</h2>
+    <p>The first screen of DISK walks you through this. Both steps turn green with <b>OK</b> when they are done.</p>
+    <figure>
+      <img class="shot" src="@BASE@/assets/img/setup.png" width="1360" height="1220" alt="bmd's first screen: 'Two switches, then no more questions', with step 1 Pick your startup disk and step 2 Switch on Full Disk Access">
+      <figcaption>The first screen of DISK.</figcaption>
+    </figure>
+    <ol class="steps">
+      <li><div><h3>Pick your startup disk</h3><p>Press <span class="ui">PICK DISK</span>. In the window that opens, choose your startup disk (usually <b>Macintosh HD</b>) to scan everything, or your home folder to scan only your own files. Press <b>Grant Access</b>.</p><p class="dim">bmd reads file names and sizes. It never reads what is inside your documents, except to compare big files when it looks for duplicates.</p></div></li>
+      <li><div><h3>Switch on Full Disk Access</h3><p>Press <span class="ui">OPEN SETTINGS</span>. In <b>Privacy &amp; Security &gt; Full Disk Access</b>, switch on <b>bmd</b>. Not in the list? Press <b>+</b> and pick bmd from Applications (<span class="ui">SHOW bmd</span> shows where it is). Then press <span class="ui">REOPEN bmd</span>.</p><p class="dim">Why: without it, macOS asks you about Desktop, Documents, Downloads and other apps' data one by one during the scan. With it, there are no questions, and bmd can see every place apps leave things behind.</p></div></li>
+    </ol>
+    <h3>Rather not give Full Disk Access?</h3>
+    <p>That is fine. Press <span class="ui">QUIET SCAN</span>: bmd scans without a single question and leaves out Desktop, Documents, Downloads and other apps' data. Or press <span class="ui">SCAN ANYWAY</span> and answer macOS once per place.</p>
+    <p class="dim">From macOS 27.3, Apple says, the permission dialog can offer to allow single folders instead. bmd works with that too, but macOS then asks about the other places during a scan.</p>
+  </section>
+
+  <section id="first-run">
+    <h2>4. Your first run</h2>
+    <p>A good first hour: scan, clean, watch, read. The <a href="@BASE@/guide/">guide</a> explains every screen. Keep these in mind:</p>
+    <ul>
+      <li><b>Read before you trash.</b> <span class="tag tag-safe">SAFE</span> items are ticked for you: caches and leftovers that apps rebuild or no longer need. <span class="tag tag-att">ATTENTION</span> items are never ticked: deleting them has a consequence you should judge, such as a device backup or an app's settings.</li>
+      <li><b>Empty the Trash.</b> Space is free only once the Trash is emptied. bmd shows how much the Trash holds and opens it for you.</li>
+      <li><b>Keep a backup.</b> bmd is an early release, tested on few Macs. A Time Machine backup makes any cleanup stress-free.</li>
+      <li><b>WATCH needs a minute.</b> The first report appears after the first full minute. Keep using your Mac as usual; that is what bmd needs to see.</li>
+      <li><b>WATCH is light.</b> bmd reports its own cost at the end of every report, usually well under 1% CPU.</li>
+    </ul>
+  </section>
+
+  <section id="update">
+    <h2>Update</h2>
+    <p>Download the new version and drag it into Applications, replacing the old one. Your scans, sessions and settings stay. Releases are listed on <a href="@REPO@/releases">GitHub</a>.</p>
+    <p>If bmd asks for Full Disk Access again although the switch is on: in <b>Privacy &amp; Security &gt; Full Disk Access</b>, select bmd, remove it with the <b>minus</b> button, and add it again.</p>
+  </section>
+
+  <section id="remove">
+    <h2>Remove</h2>
+    <p>Quit bmd and drag it from Applications to the Trash. Its own data is in <code>~/Library/Containers/app.bmd.mac</code>; delete that folder too if you want no trace. You can also remove bmd from the Full Disk Access list and from <b>Login Items</b> in System Settings.</p>
+  </section>
+
+  <div class="btns">
+    <a class="btn btn-primary" href="@DMG_URL@">DOWNLOAD</a>
+    <a class="btn" href="@BASE@/guide/">READ THE GUIDE</a>
+  </div>
+</main>
+<!-- @FOOTER -->
+</body>
+</html>
