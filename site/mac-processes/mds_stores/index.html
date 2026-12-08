@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- @HEAD -->
+<title>mds_stores, mds and mdworker on Mac: Spotlight using CPU</title>
+<meta name="description" content="mds, mds_stores and mdworker_shared are Spotlight indexing your files. Why they use CPU after updates and big copies, and how to make them stop.">
+<link rel="canonical" href="@SITE@/mac-processes/mds_stores/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What is mds_stores on Mac?">
+<meta property="og:description" content="mds, mds_stores and mdworker_shared are Spotlight indexing your files. Why they use CPU after updates and big copies, and how to make them stop.">
+<meta property="og:url" content="@SITE@/mac-processes/mds_stores/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "What is mds_stores on Mac?",
+  "description": "mds, mds_stores and mdworker_shared are Spotlight indexing your files. Why they use CPU after updates and big copies, and how to make them stop.",
+  "dateModified": "@UPDATED_ISO@",
+  "image": "@SITE@/assets/img/og.png",
+  "author": {
+    "@type": "Person",
+    "name": "Ntakivich",
+    "url": "https://github.com/Ntakivich"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "bmd",
+    "url": "@SITE@/"
+  },
+  "mainEntityOfPage": "@SITE@/mac-processes/mds_stores/"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "bmd",
+      "item": "@SITE@/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "macOS processes",
+      "item": "@SITE@/mac-processes/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "mds_stores",
+      "item": "@SITE@/mac-processes/mds_stores/"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- @HEADER -->
+<main id="main" class="narrow">
+  <article>
+    <div class="page-head">
+      <div class="crumbs"><a href="@BASE@/">bmd</a> / <a href="@BASE@/mac-processes/">macos processes</a> / mds_stores</div>
+      <h1>What is mds_stores on Mac?</h1>
+      <p class="lead">mds, mds_stores and mdworker_shared are <b>Spotlight</b>. mds runs the search index, mds_stores keeps the index database, and mdworker_shared opens files to read their text and details so you can search for them.</p>
+      <p class="dim">Updated <time datetime="@UPDATED_ISO@">@UPDATED@</time></p>
+    </div>
+
+    <div class="scroll">
+      <table class="table facts">
+        <tbody>
+          <tr><th scope="row">SHOWN AS</th><td>mds, mds_stores, mdworker_shared</td></tr>
+          <tr><th scope="row">PART OF MACOS</th><td>Yes. Safe, as long as it is the real one (see <a href="#real">below</a>).</td></tr>
+          <tr><th scope="row">LIVES IN</th><td>Inside <code>/System/Library/Frameworks/CoreServices.framework</code>, part of macOS.</td></tr>
+          <tr><th scope="row">BUSY WHEN</th><td>After a macOS update, a migration, a large copy or a new disk.</td></tr>
+          <tr><th scope="row">CAN I QUIT IT?</th><td>You can, but macOS restarts them, and the indexing starts over. Letting them finish is faster.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <section id="why">
+      <h2>Why mds_stores is busy</h2>
+      <ul>
+        <li><b>A macOS update</b> or a move to a new Mac: Spotlight re-reads everything.</li>
+        <li><b>Many new or changed files</b>: unpacking archives, copying a photo library, downloading a large project.</li>
+        <li><b>A new disk</b>: Spotlight indexes external disks, including Time Machine disks, when they are connected.</li>
+        <li><b>Folders that change all the time</b>: build output, <code>node_modules</code>, virtual machines, folders apps write to constantly. Spotlight keeps chasing them.</li>
+      </ul>
+    </section>
+
+    <section id="fix">
+      <h2>How to calm it down</h2>
+      <ol>
+        <li>Leave the Mac on power and let it finish. After an update this can take a few hours.</li>
+        <li>Keep busy folders out of Spotlight: <b>System Settings &gt; Spotlight &gt; Search Privacy</b> (on macOS 14: <b>Siri &amp; Spotlight &gt; Spotlight Privacy</b>), then add the folder or disk.</li>
+        <li>Check what Spotlight is doing in Terminal: <code>mdutil -s /</code> says whether indexing is on.</li>
+        <li>If it never ends, restart. Still stuck after a day? Rebuild the index with <code>sudo mdutil -E /</code>; search is incomplete until the rebuild is done.</li>
+      </ol>
+    </section>
+
+    <section id="off">
+      <h2>Can I turn mds_stores off?</h2>
+      <p>You can turn Spotlight indexing off with <code>sudo mdutil -i off /</code>, but search in Finder, Mail and many apps stops working well. Excluding the busy folders is the better fix.</p>
+    </section>
+
+    <section id="real">
+      <h2>Is mds_stores a virus?</h2>
+      <p>No: mds_stores is part of macOS. The real Spotlight processes live inside <code>/System/Library</code> and are signed by Apple. Malware sometimes borrows the names of system processes, so if you are unsure, check where it runs from:</p>
+      <ol>
+        <li>In <b>Activity Monitor</b>, double-click mds_stores and open <b>Open Files and Ports</b>. One of the first lines shows the program's path.</li>
+        <li>A path in <code>/System</code>, <code>/usr/libexec</code> or <code>/usr/sbin</code> belongs to macOS. A copy in your home folder, Downloads, <code>/tmp</code> or <code>/Users/Shared</code> does not.</li>
+        <li>Found one in an odd place? See <a href="@BASE@/check-mac-for-malware/">how to check a Mac for malware</a>.</li>
+      </ol>
+    </section>
+
+    <section id="bmd">
+      <h2>See what keeps your Mac busy over time</h2>
+      <p>Activity Monitor shows one moment. bmd's <b>WATCH</b> recognises mds_stores by name. When it is the busiest process, <b>RIGHT NOW</b> says what it is doing and whether to wait or act, and the report shows how long it was busy. WATCH also checks that a process called mds_stores really is Apple's: one with this name that Apple did not sign is listed under <b>WORTH A LOOK</b> as a look-alike.</p>
+      <div class="btns">
+        <a class="btn btn-primary" href="@DMG_URL@">DOWNLOAD bmd</a>
+        <a class="btn" href="@BASE@/guide/#watch">HOW WATCH WORKS</a>
+      </div>
+      <p class="dim">Free, open source and offline. macOS 14 or later on Apple silicon.</p>
+    </section>
+
+    <h2>Other processes people ask about</h2>
+    <ul class="guides">
+      <li><a href="@BASE@/mac-processes/corespotlightd/"><b>corespotlightd</b><span>After a macOS update, a large mail or message sync, or a new app that hands over lots of items.</span></a></li>
+      <li><a href="@BASE@/mac-processes/mediaanalysisd/"><b>mediaanalysisd</b><span>After importing photos, after a macOS update, or while the Mac is idle on power.</span></a></li>
+      <li><a href="@BASE@/mac-processes/backupd/"><b>backupd</b><span>During a backup, especially the first one, or after many files changed.</span></a></li>
+      <li><a href="@BASE@/mac-processes/"><b>All macOS processes</b><span>The full list, and how to tell a real one from a fake.</span></a></li>
+    </ul>
+  </article>
+</main>
+<!-- @FOOTER -->
+</body>
+</html>

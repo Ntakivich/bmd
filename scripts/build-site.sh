@@ -87,6 +87,8 @@ if grep -rnE '@[A-Z_]+@|<!-- @' "$OUT" --include='*.html'; then fail "unfilled p
   done
   echo '</urlset>'
 } > "$OUT/sitemap.xml"
+# The same addresses as plain text, a second form Search Console accepts.
+sed -n 's|.*<loc>\([^<]*\)</loc>.*|\1|p' "$OUT/sitemap.xml" > "$OUT/sitemap.txt"
 printf 'User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n' "$SITE" > "$OUT/robots.txt"
 
 echo "built $OUT for $SITE (bmd $VERSION)"

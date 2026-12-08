@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- @HEAD -->
+<title>mediaanalysisd on Mac: why it uses CPU and what it does</title>
+<meta name="description" content="mediaanalysisd analyses your photos and videos so search, Live Text and Visual Look Up work. Why it gets busy and when it stops.">
+<link rel="canonical" href="@SITE@/mac-processes/mediaanalysisd/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What is mediaanalysisd on Mac?">
+<meta property="og:description" content="mediaanalysisd analyses your photos and videos so search, Live Text and Visual Look Up work. Why it gets busy and when it stops.">
+<meta property="og:url" content="@SITE@/mac-processes/mediaanalysisd/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "What is mediaanalysisd on Mac?",
+  "description": "mediaanalysisd analyses your photos and videos so search, Live Text and Visual Look Up work. Why it gets busy and when it stops.",
+  "dateModified": "@UPDATED_ISO@",
+  "image": "@SITE@/assets/img/og.png",
+  "author": {
+    "@type": "Person",
+    "name": "Ntakivich",
+    "url": "https://github.com/Ntakivich"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "bmd",
+    "url": "@SITE@/"
+  },
+  "mainEntityOfPage": "@SITE@/mac-processes/mediaanalysisd/"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "bmd",
+      "item": "@SITE@/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "macOS processes",
+      "item": "@SITE@/mac-processes/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "mediaanalysisd",
+      "item": "@SITE@/mac-processes/mediaanalysisd/"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- @HEADER -->
+<main id="main" class="narrow">
+  <article>
+    <div class="page-head">
+      <div class="crumbs"><a href="@BASE@/">bmd</a> / <a href="@BASE@/mac-processes/">macos processes</a> / mediaanalysisd</div>
+      <h1>What is mediaanalysisd on Mac?</h1>
+      <p class="lead">mediaanalysisd <b>analyses photos and videos</b> on your Mac, so that search, Live Text and Visual Look Up can find what is in them: text, objects, animals, plants, landmarks.</p>
+      <p class="dim">Updated <time datetime="@UPDATED_ISO@">@UPDATED@</time></p>
+    </div>
+
+    <div class="scroll">
+      <table class="table facts">
+        <tbody>
+          <tr><th scope="row">PART OF MACOS</th><td>Yes. Safe, as long as it is the real one (see <a href="#real">below</a>).</td></tr>
+          <tr><th scope="row">LIVES IN</th><td>Inside <code>/System/Library</code>, part of macOS.</td></tr>
+          <tr><th scope="row">BUSY WHEN</th><td>After importing photos, after a macOS update, or while the Mac is idle on power.</td></tr>
+          <tr><th scope="row">CAN I QUIT IT?</th><td>You can, but macOS starts it again later and the work continues.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <section id="why">
+      <h2>Why mediaanalysisd is busy</h2>
+      <ul>
+        <li><b>New photos and videos</b>: an import, a camera roll arriving through iCloud Photos, a large download.</li>
+        <li><b>A macOS update</b>: new versions often bring new analysis, and the whole library is looked at again.</li>
+        <li><b>The Mac is idle and plugged in</b>: macOS saves this work for such moments, so it often shows up when you come back to the Mac.</li>
+      </ul>
+    </section>
+
+    <section id="fix">
+      <h2>How to calm it down</h2>
+      <ol>
+        <li>Leave the Mac plugged in and awake for a night after a large import or an update. It finishes by itself.</li>
+        <li>If it runs on battery for days, restart the Mac.</li>
+        <li>Live Text can be switched off under <b>System Settings &gt; General &gt; Language &amp; Region</b>; that may reduce the work, but there is no switch for the analysis as a whole.</li>
+      </ol>
+    </section>
+
+    <section id="off">
+      <h2>Can I turn mediaanalysisd off?</h2>
+      <p>Not completely. It is part of how search and Photos work. It stops when it has seen everything.</p>
+    </section>
+
+    <section id="real">
+      <h2>Is mediaanalysisd a virus?</h2>
+      <p>No: mediaanalysisd is part of macOS. The real mediaanalysisd lives inside <code>/System/Library</code> and is signed by Apple. The analysis happens on your Mac. Malware sometimes borrows the names of system processes, so if you are unsure, check where it runs from:</p>
+      <ol>
+        <li>In <b>Activity Monitor</b>, double-click mediaanalysisd and open <b>Open Files and Ports</b>. One of the first lines shows the program's path.</li>
+        <li>A path in <code>/System</code>, <code>/usr/libexec</code> or <code>/usr/sbin</code> belongs to macOS. A copy in your home folder, Downloads, <code>/tmp</code> or <code>/Users/Shared</code> does not.</li>
+        <li>Found one in an odd place? See <a href="@BASE@/check-mac-for-malware/">how to check a Mac for malware</a>.</li>
+      </ol>
+    </section>
+
+    <section id="bmd">
+      <h2>See what keeps your Mac busy over time</h2>
+      <p>Activity Monitor shows one moment. bmd's <b>WATCH</b> recognises mediaanalysisd by name. When it is the busiest process, <b>RIGHT NOW</b> says what it is doing and whether to wait or act, and the report shows how long it was busy. WATCH also checks that a process called mediaanalysisd really is Apple's: one with this name that Apple did not sign is listed under <b>WORTH A LOOK</b> as a look-alike.</p>
+      <div class="btns">
+        <a class="btn btn-primary" href="@DMG_URL@">DOWNLOAD bmd</a>
+        <a class="btn" href="@BASE@/guide/#watch">HOW WATCH WORKS</a>
+      </div>
+      <p class="dim">Free, open source and offline. macOS 14 or later on Apple silicon.</p>
+    </section>
+
+    <h2>Other processes people ask about</h2>
+    <ul class="guides">
+      <li><a href="@BASE@/mac-processes/photoanalysisd/"><b>photoanalysisd</b><span>After a large import, after a macOS update, or when a big iCloud Photos library arrives on a new Mac.</span></a></li>
+      <li><a href="@BASE@/mac-processes/mds_stores/"><b>mds_stores</b><span>After a macOS update, a migration, a large copy or a new disk.</span></a></li>
+      <li><a href="@BASE@/mac-processes/cloudd/"><b>cloudd</b><span>On a new Mac, after signing in to iCloud again, or while iCloud Photos uploads or downloads.</span></a></li>
+      <li><a href="@BASE@/mac-processes/"><b>All macOS processes</b><span>The full list, and how to tell a real one from a fake.</span></a></li>
+    </ul>
+  </article>
+</main>
+<!-- @FOOTER -->
+</body>
+</html>

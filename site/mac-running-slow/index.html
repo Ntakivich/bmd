@@ -64,16 +64,19 @@
         <table class="table">
           <thead><tr><th>PROCESS</th><th>WHAT IT DOES</th><th>WHAT TO DO</th></tr></thead>
           <tbody>
-            <tr><td>mds, mds_stores, mdworker</td><td>Spotlight building its search index, often after an update, a big copy or a new disk.</td><td>Leave the Mac on power and let it finish. If it never ends, restart; external disks can be excluded in Spotlight settings.</td></tr>
-            <tr><td>mediaanalysisd, photoanalysisd</td><td>Photos analysing pictures and videos for search, faces and Live Text.</td><td>Mostly runs on power and finishes. Leave the Mac plugged in overnight.</td></tr>
-            <tr><td>backupd</td><td>Time Machine making a backup.</td><td>Normal while a backup runs. The first one takes long.</td></tr>
-            <tr><td>kernel_task</td><td>The core of macOS. High CPU here often means macOS is holding the CPU back to cool down.</td><td>See <a href="#heat">heat</a> below.</td></tr>
-            <tr><td>WindowServer</td><td>Draws everything on screen.</td><td>High with many windows, external displays or animations. Close what you do not need.</td></tr>
+            <tr><td><a href="@BASE@/mac-processes/mds_stores/">mds, mds_stores, mdworker</a></td><td>Spotlight building its search index, often after an update, a big copy or a new disk.</td><td>Leave the Mac on power and let it finish. If it never ends, restart; external disks can be excluded in Spotlight settings.</td></tr>
+            <tr><td><a href="@BASE@/mac-processes/mediaanalysisd/">mediaanalysisd</a>, <a href="@BASE@/mac-processes/photoanalysisd/">photoanalysisd</a></td><td>Photos analysing pictures and videos for search, faces and Live Text.</td><td>Mostly runs on power and finishes. Leave the Mac plugged in overnight.</td></tr>
+            <tr><td><a href="@BASE@/mac-processes/backupd/">backupd</a></td><td>Time Machine making a backup.</td><td>Normal while a backup runs. The first one takes long.</td></tr>
+            <tr><td><a href="@BASE@/mac-processes/kernel_task/">kernel_task</a></td><td>The core of macOS. High CPU here often means macOS is holding the CPU back to cool down.</td><td>See <a href="#heat">heat</a> below.</td></tr>
+            <tr><td><a href="@BASE@/mac-processes/windowserver/">WindowServer</a></td><td>Draws everything on screen.</td><td>High with many windows, external displays or animations. Close what you do not need.</td></tr>
             <tr><td>Web Content, WebKit, browser helpers</td><td>Single web pages and tabs.</td><td>Find the heavy tab in the browser's own task manager and close it.</td></tr>
-            <tr><td>softwareupdated, installd</td><td>Downloading or preparing updates.</td><td>Let it finish, then install the update.</td></tr>
+            <tr><td><a href="@BASE@/mac-processes/softwareupdated/">softwareupdated</a>, installd</td><td>Downloading or preparing updates.</td><td>Let it finish, then install the update.</td></tr>
+            <tr><td><a href="@BASE@/mac-processes/sysmond/">sysmond</a></td><td>Collects the figures Activity Monitor shows.</td><td>Busy while Activity Monitor is open. Quit Activity Monitor when you are done.</td></tr>
+            <tr><td><a href="@BASE@/mac-processes/bird/">bird</a>, <a href="@BASE@/mac-processes/cloudd/">cloudd</a>, <a href="@BASE@/mac-processes/fileproviderd/">fileproviderd</a></td><td>iCloud and cloud storage syncing.</td><td>Let the sync finish; move folders that change all the time out of cloud storage.</td></tr>
           </tbody>
         </table>
       </div>
+      <p>More names, each with its own page: <a href="@BASE@/mac-processes/">macOS processes explained</a>.</p>
       <p>Not in the list and you do not recognise it? Look at <b>where it lives</b>: double-click it in Activity Monitor and check <b>Open Files and Ports</b> for its path. Programs in <code>/System</code> belong to macOS. Something unsigned running from Downloads or a temporary folder deserves a closer look: see <a href="@BASE@/check-mac-for-malware/">how to check a Mac for malware</a>.</p>
     </section>
 

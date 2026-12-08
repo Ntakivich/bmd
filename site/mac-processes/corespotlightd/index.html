@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- @HEAD -->
+<title>corespotlightd on Mac: what it is and why it uses CPU</title>
+<meta name="description" content="corespotlightd indexes what apps hand to Spotlight: mail, messages, notes and more. Why it is busy after updates and big imports.">
+<link rel="canonical" href="@SITE@/mac-processes/corespotlightd/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What is corespotlightd on Mac?">
+<meta property="og:description" content="corespotlightd indexes what apps hand to Spotlight: mail, messages, notes and more. Why it is busy after updates and big imports.">
+<meta property="og:url" content="@SITE@/mac-processes/corespotlightd/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "What is corespotlightd on Mac?",
+  "description": "corespotlightd indexes what apps hand to Spotlight: mail, messages, notes and more. Why it is busy after updates and big imports.",
+  "dateModified": "@UPDATED_ISO@",
+  "image": "@SITE@/assets/img/og.png",
+  "author": {
+    "@type": "Person",
+    "name": "Ntakivich",
+    "url": "https://github.com/Ntakivich"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "bmd",
+    "url": "@SITE@/"
+  },
+  "mainEntityOfPage": "@SITE@/mac-processes/corespotlightd/"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "bmd",
+      "item": "@SITE@/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "macOS processes",
+      "item": "@SITE@/mac-processes/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "corespotlightd",
+      "item": "@SITE@/mac-processes/corespotlightd/"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- @HEADER -->
+<main id="main" class="narrow">
+  <article>
+    <div class="page-head">
+      <div class="crumbs"><a href="@BASE@/">bmd</a> / <a href="@BASE@/mac-processes/">macos processes</a> / corespotlightd</div>
+      <h1>What is corespotlightd on Mac?</h1>
+      <p class="lead">corespotlightd is the part of <b>Spotlight that indexes app content</b>: mail, messages, notes, reminders, Safari history and items that other apps hand to Spotlight so you can search for them.</p>
+      <p class="dim">Updated <time datetime="@UPDATED_ISO@">@UPDATED@</time></p>
+    </div>
+
+    <div class="scroll">
+      <table class="table facts">
+        <tbody>
+          <tr><th scope="row">PART OF MACOS</th><td>Yes. Safe, as long as it is the real one (see <a href="#real">below</a>).</td></tr>
+          <tr><th scope="row">LIVES IN</th><td>Inside <code>/System/Library</code>, part of macOS.</td></tr>
+          <tr><th scope="row">BUSY WHEN</th><td>After a macOS update, a large mail or message sync, or a new app that hands over lots of items.</td></tr>
+          <tr><th scope="row">CAN I QUIT IT?</th><td>You can, but it starts again and continues.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <section id="why">
+      <h2>Why corespotlightd is busy</h2>
+      <ul>
+        <li><b>A macOS update</b>, after which app content is indexed again.</li>
+        <li><b>A large import</b>: a mailbox downloading, Messages in iCloud syncing years of messages.</li>
+        <li><b>An app handing over many items</b> at once.</li>
+      </ul>
+    </section>
+
+    <section id="fix">
+      <h2>How to calm it down</h2>
+      <ol>
+        <li>Leave the Mac on power and let it finish. It ends by itself.</li>
+        <li>If it is busy for days, restart the Mac.</li>
+      </ol>
+    </section>
+
+    <section id="off">
+      <h2>Can I turn corespotlightd off?</h2>
+      <p>No. Without it Spotlight cannot find your mail, messages and notes.</p>
+    </section>
+
+    <section id="real">
+      <h2>Is corespotlightd a virus?</h2>
+      <p>No: corespotlightd is part of macOS. The real corespotlightd lives inside <code>/System/Library</code> and is signed by Apple. Malware sometimes borrows the names of system processes, so if you are unsure, check where it runs from:</p>
+      <ol>
+        <li>In <b>Activity Monitor</b>, double-click corespotlightd and open <b>Open Files and Ports</b>. One of the first lines shows the program's path.</li>
+        <li>A path in <code>/System</code>, <code>/usr/libexec</code> or <code>/usr/sbin</code> belongs to macOS. A copy in your home folder, Downloads, <code>/tmp</code> or <code>/Users/Shared</code> does not.</li>
+        <li>Found one in an odd place? See <a href="@BASE@/check-mac-for-malware/">how to check a Mac for malware</a>.</li>
+      </ol>
+    </section>
+
+    <section id="bmd">
+      <h2>See what keeps your Mac busy over time</h2>
+      <p>Activity Monitor shows one moment. bmd's <b>WATCH</b> recognises corespotlightd by name. When it is the busiest process, <b>RIGHT NOW</b> says what it is doing and whether to wait or act, and the report shows how long it was busy. WATCH also checks that a process called corespotlightd really is Apple's: one with this name that Apple did not sign is listed under <b>WORTH A LOOK</b> as a look-alike.</p>
+      <div class="btns">
+        <a class="btn btn-primary" href="@DMG_URL@">DOWNLOAD bmd</a>
+        <a class="btn" href="@BASE@/guide/#watch">HOW WATCH WORKS</a>
+      </div>
+      <p class="dim">Free, open source and offline. macOS 14 or later on Apple silicon.</p>
+    </section>
+
+    <h2>Other processes people ask about</h2>
+    <ul class="guides">
+      <li><a href="@BASE@/mac-processes/mds_stores/"><b>mds_stores</b><span>After a macOS update, a migration, a large copy or a new disk.</span></a></li>
+      <li><a href="@BASE@/mac-processes/suggestd/"><b>suggestd</b><span>After a large mail or Messages sync, or after a macOS update.</span></a></li>
+      <li><a href="@BASE@/mac-processes/cloudd/"><b>cloudd</b><span>On a new Mac, after signing in to iCloud again, or while iCloud Photos uploads or downloads.</span></a></li>
+      <li><a href="@BASE@/mac-processes/"><b>All macOS processes</b><span>The full list, and how to tell a real one from a fake.</span></a></li>
+    </ul>
+  </article>
+</main>
+<!-- @FOOTER -->
+</body>
+</html>

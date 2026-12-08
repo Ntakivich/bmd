@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- @HEAD -->
+<title>suggestd on Mac: what it is and why it uses CPU</title>
+<meta name="description" content="suggestd reads mail and messages on your Mac for Siri Suggestions, such as contacts and events. Why it is busy and how to limit it.">
+<link rel="canonical" href="@SITE@/mac-processes/suggestd/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What is suggestd on Mac?">
+<meta property="og:description" content="suggestd reads mail and messages on your Mac for Siri Suggestions, such as contacts and events. Why it is busy and how to limit it.">
+<meta property="og:url" content="@SITE@/mac-processes/suggestd/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "What is suggestd on Mac?",
+  "description": "suggestd reads mail and messages on your Mac for Siri Suggestions, such as contacts and events. Why it is busy and how to limit it.",
+  "dateModified": "@UPDATED_ISO@",
+  "image": "@SITE@/assets/img/og.png",
+  "author": {
+    "@type": "Person",
+    "name": "Ntakivich",
+    "url": "https://github.com/Ntakivich"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "bmd",
+    "url": "@SITE@/"
+  },
+  "mainEntityOfPage": "@SITE@/mac-processes/suggestd/"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "bmd",
+      "item": "@SITE@/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "macOS processes",
+      "item": "@SITE@/mac-processes/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "suggestd",
+      "item": "@SITE@/mac-processes/suggestd/"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- @HEADER -->
+<main id="main" class="narrow">
+  <article>
+    <div class="page-head">
+      <div class="crumbs"><a href="@BASE@/">bmd</a> / <a href="@BASE@/mac-processes/">macos processes</a> / suggestd</div>
+      <h1>What is suggestd on Mac?</h1>
+      <p class="lead">suggestd powers <b>Siri Suggestions</b>. It reads new mail, messages and other content on your Mac to suggest contacts, events and apps. This happens on the Mac.</p>
+      <p class="dim">Updated <time datetime="@UPDATED_ISO@">@UPDATED@</time></p>
+    </div>
+
+    <div class="scroll">
+      <table class="table facts">
+        <tbody>
+          <tr><th scope="row">PART OF MACOS</th><td>Yes. Safe, as long as it is the real one (see <a href="#real">below</a>).</td></tr>
+          <tr><th scope="row">LIVES IN</th><td>Inside <code>/System/Library</code>, part of macOS.</td></tr>
+          <tr><th scope="row">BUSY WHEN</th><td>After a large mail or Messages sync, or after a macOS update.</td></tr>
+          <tr><th scope="row">CAN I QUIT IT?</th><td>You can, but it starts again.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <section id="why">
+      <h2>Why suggestd is busy</h2>
+      <ul>
+        <li><b>Lots of new content</b>: a mailbox downloading, Messages in iCloud syncing.</li>
+        <li><b>A macOS update</b>, after which content is read again.</li>
+      </ul>
+    </section>
+
+    <section id="fix">
+      <h2>How to calm it down</h2>
+      <ol>
+        <li>Let it finish. It ends by itself.</li>
+        <li>Limit what it reads: Siri settings (on newer macOS <b>Apple Intelligence &amp; Siri</b>, on macOS 14 <b>Siri &amp; Spotlight</b>) let you turn off learning and suggestions per app.</li>
+        <li>Restart the Mac if it is busy for days.</li>
+      </ol>
+    </section>
+
+    <section id="off">
+      <h2>Can I turn suggestd off?</h2>
+      <p>Partly: turn off suggestions and learning for the apps you choose in the Siri settings.</p>
+    </section>
+
+    <section id="real">
+      <h2>Is suggestd a virus?</h2>
+      <p>No: suggestd is part of macOS. The real suggestd lives inside <code>/System/Library</code> and is signed by Apple. Malware sometimes borrows the names of system processes, so if you are unsure, check where it runs from:</p>
+      <ol>
+        <li>In <b>Activity Monitor</b>, double-click suggestd and open <b>Open Files and Ports</b>. One of the first lines shows the program's path.</li>
+        <li>A path in <code>/System</code>, <code>/usr/libexec</code> or <code>/usr/sbin</code> belongs to macOS. A copy in your home folder, Downloads, <code>/tmp</code> or <code>/Users/Shared</code> does not.</li>
+        <li>Found one in an odd place? See <a href="@BASE@/check-mac-for-malware/">how to check a Mac for malware</a>.</li>
+      </ol>
+    </section>
+
+    <section id="bmd">
+      <h2>See what keeps your Mac busy over time</h2>
+      <p>Activity Monitor shows one moment. bmd's <b>WATCH</b> recognises suggestd by name. When it is the busiest process, <b>RIGHT NOW</b> says what it is doing and whether to wait or act, and the report shows how long it was busy.</p>
+      <div class="btns">
+        <a class="btn btn-primary" href="@DMG_URL@">DOWNLOAD bmd</a>
+        <a class="btn" href="@BASE@/guide/#watch">HOW WATCH WORKS</a>
+      </div>
+      <p class="dim">Free, open source and offline. macOS 14 or later on Apple silicon.</p>
+    </section>
+
+    <h2>Other processes people ask about</h2>
+    <ul class="guides">
+      <li><a href="@BASE@/mac-processes/corespotlightd/"><b>corespotlightd</b><span>After a macOS update, a large mail or message sync, or a new app that hands over lots of items.</span></a></li>
+      <li><a href="@BASE@/mac-processes/mds_stores/"><b>mds_stores</b><span>After a macOS update, a migration, a large copy or a new disk.</span></a></li>
+      <li><a href="@BASE@/mac-processes/cloudd/"><b>cloudd</b><span>On a new Mac, after signing in to iCloud again, or while iCloud Photos uploads or downloads.</span></a></li>
+      <li><a href="@BASE@/mac-processes/"><b>All macOS processes</b><span>The full list, and how to tell a real one from a fake.</span></a></li>
+    </ul>
+  </article>
+</main>
+<!-- @FOOTER -->
+</body>
+</html>

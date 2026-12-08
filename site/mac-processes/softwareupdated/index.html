@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- @HEAD -->
+<title>softwareupdated on Mac: updates using CPU and disk</title>
+<meta name="description" content="softwareupdated downloads and prepares macOS updates. Why it uses CPU, disk and network, and what to do when it seems stuck.">
+<link rel="canonical" href="@SITE@/mac-processes/softwareupdated/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What is softwareupdated on Mac?">
+<meta property="og:description" content="softwareupdated downloads and prepares macOS updates. Why it uses CPU, disk and network, and what to do when it seems stuck.">
+<meta property="og:url" content="@SITE@/mac-processes/softwareupdated/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "What is softwareupdated on Mac?",
+  "description": "softwareupdated downloads and prepares macOS updates. Why it uses CPU, disk and network, and what to do when it seems stuck.",
+  "dateModified": "@UPDATED_ISO@",
+  "image": "@SITE@/assets/img/og.png",
+  "author": {
+    "@type": "Person",
+    "name": "Ntakivich",
+    "url": "https://github.com/Ntakivich"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "bmd",
+    "url": "@SITE@/"
+  },
+  "mainEntityOfPage": "@SITE@/mac-processes/softwareupdated/"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "bmd",
+      "item": "@SITE@/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "macOS processes",
+      "item": "@SITE@/mac-processes/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "softwareupdated",
+      "item": "@SITE@/mac-processes/softwareupdated/"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- @HEADER -->
+<main id="main" class="narrow">
+  <article>
+    <div class="page-head">
+      <div class="crumbs"><a href="@BASE@/">bmd</a> / <a href="@BASE@/mac-processes/">macos processes</a> / softwareupdated</div>
+      <h1>What is softwareupdated on Mac?</h1>
+      <p class="lead">softwareupdated <b>checks for, downloads and prepares macOS updates</b>. Related processes do similar work: <b>mobileassetd</b> downloads extra parts such as voices and dictionaries, <b>installd</b> installs.</p>
+      <p class="dim">Updated <time datetime="@UPDATED_ISO@">@UPDATED@</time></p>
+    </div>
+
+    <div class="scroll">
+      <table class="table facts">
+        <tbody>
+          <tr><th scope="row">PART OF MACOS</th><td>Yes. Safe, as long as it is the real one (see <a href="#real">below</a>).</td></tr>
+          <tr><th scope="row">LIVES IN</th><td>Inside <code>/System/Library</code>, part of macOS.</td></tr>
+          <tr><th scope="row">BUSY WHEN</th><td>A new update came out, or an update is being prepared to install.</td></tr>
+          <tr><th scope="row">CAN I QUIT IT?</th><td>You can, but it starts again. Let it finish instead.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <section id="why">
+      <h2>Why softwareupdated is busy</h2>
+      <ul>
+        <li><b>Downloading</b> an update, which can be several gigabytes.</li>
+        <li><b>Preparing</b> an update: unpacking and checking it is heavy on CPU and disk.</li>
+        <li><b>Low free space</b>, which makes preparing slower or makes it fail and start over.</li>
+      </ul>
+    </section>
+
+    <section id="fix">
+      <h2>How to calm it down</h2>
+      <ol>
+        <li>Let it finish on power and a good connection, then install the update.</li>
+        <li>Choose what happens automatically under <b>System Settings &gt; General &gt; Software Update</b>, with the button next to <b>Automatic updates</b>.</li>
+        <li>Make sure there is plenty of free space: see <a href="@BASE@/free-up-space-on-mac/">how to free up space</a>.</li>
+        <li>If it looks stuck for hours, restart the Mac and check for updates again.</li>
+      </ol>
+    </section>
+
+    <section id="off">
+      <h2>Can I turn softwareupdated off?</h2>
+      <p>You can turn off automatic downloads, but updates fix security problems. Installing them is the real fix.</p>
+    </section>
+
+    <section id="real">
+      <h2>Is softwareupdated a virus?</h2>
+      <p>No: softwareupdated is part of macOS. The real softwareupdated lives inside <code>/System/Library</code> and is signed by Apple. Malware sometimes borrows the names of system processes, so if you are unsure, check where it runs from:</p>
+      <ol>
+        <li>In <b>Activity Monitor</b>, double-click softwareupdated and open <b>Open Files and Ports</b>. One of the first lines shows the program's path.</li>
+        <li>A path in <code>/System</code>, <code>/usr/libexec</code> or <code>/usr/sbin</code> belongs to macOS. A copy in your home folder, Downloads, <code>/tmp</code> or <code>/Users/Shared</code> does not.</li>
+        <li>Found one in an odd place? See <a href="@BASE@/check-mac-for-malware/">how to check a Mac for malware</a>.</li>
+      </ol>
+    </section>
+
+    <section id="bmd">
+      <h2>See what keeps your Mac busy over time</h2>
+      <p>Activity Monitor shows one moment. bmd's <b>WATCH</b> recognises softwareupdated by name. When it is the busiest process, <b>RIGHT NOW</b> says what it is doing and whether to wait or act, and the report shows how long it was busy. WATCH also checks that a process called softwareupdated really is Apple's: one with this name that Apple did not sign is listed under <b>WORTH A LOOK</b> as a look-alike.</p>
+      <div class="btns">
+        <a class="btn btn-primary" href="@DMG_URL@">DOWNLOAD bmd</a>
+        <a class="btn" href="@BASE@/guide/#watch">HOW WATCH WORKS</a>
+      </div>
+      <p class="dim">Free, open source and offline. macOS 14 or later on Apple silicon.</p>
+    </section>
+
+    <h2>Other processes people ask about</h2>
+    <ul class="guides">
+      <li><a href="@BASE@/mac-processes/backupd/"><b>backupd</b><span>During a backup, especially the first one, or after many files changed.</span></a></li>
+      <li><a href="@BASE@/mac-processes/mds_stores/"><b>mds_stores</b><span>After a macOS update, a migration, a large copy or a new disk.</span></a></li>
+      <li><a href="@BASE@/mac-processes/kernel_task/"><b>kernel_task</b><span>The Mac is hot, the disk or network is very busy, or memory is short.</span></a></li>
+      <li><a href="@BASE@/mac-processes/"><b>All macOS processes</b><span>The full list, and how to tell a real one from a fake.</span></a></li>
+    </ul>
+  </article>
+</main>
+<!-- @FOOTER -->
+</body>
+</html>

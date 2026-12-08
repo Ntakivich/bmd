@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- @HEAD -->
+<title>macOS processes explained: what is using my Mac's CPU?</title>
+<meta name="description" content="What kernel_task, WindowServer, mds_stores, mediaanalysisd, sysmond and other busy processes in Activity Monitor do, whether they are safe, and what to do.">
+<link rel="canonical" href="@SITE@/mac-processes/">
+<meta property="og:title" content="macOS processes explained">
+<meta property="og:description" content="What the busy processes in Activity Monitor do, whether they are safe, and what to do.">
+<meta property="og:url" content="@SITE@/mac-processes/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  "name": "macOS processes explained",
+  "description": "What the busy processes in Activity Monitor are, why they use CPU, and what to do.",
+  "url": "@SITE@/mac-processes/",
+  "hasPart": [
+    {
+      "@type": "Article",
+      "headline": "What is sysmond on Mac?",
+      "url": "@SITE@/mac-processes/sysmond/"
+    },
+    {
+      "@type": "Article",
+      "headline": "What is kernel_task on Mac?",
+      "url": "@SITE@/mac-processes/kernel_task/"
+    },
+    {
+      "@type": "Article",
+      "headline": "What is WindowServer on Mac?",
+      "url": "@SITE@/mac-processes/windowserver/"
+    },
+    {
+      "@type": "Article",
+      "headline": "What is mds_stores on Mac?",
+      "url": "@SITE@/mac-processes/mds_stores/"
+    },
+    {
+      "@type": "Article",
+      "headline": "What is mediaanalysisd on Mac?",
+      "url": "@SITE@/mac-processes/mediaanalysisd/"
+    },
+    {
+      "@type": "Article",
+      "headline": "What is photoanalysisd on Mac?",
+      "url": "@SITE@/mac-processes/photoanalysisd/"
+    },
+    {
+      "@type": "Article",
+      "headline": "What is backupd on Mac?",
+      "url": "@SITE@/mac-processes/backupd/"
+    },
+    {
+      "@type": "Article",
+      "headline": "What is bird on Mac?",
+      "url": "@SITE@/mac-processes/bird/"
+    },
+    {
+      "@type": "Article",
+      "headline": "What is cloudd on Mac?",
+      "url": "@SITE@/mac-processes/cloudd/"
+    },
+    {
+      "@type": "Article",
+      "headline": "What is fileproviderd on Mac?",
+      "url": "@SITE@/mac-processes/fileproviderd/"
+    },
+    {
+      "@type": "Article",
+      "headline": "What is corespotlightd on Mac?",
+      "url": "@SITE@/mac-processes/corespotlightd/"
+    },
+    {
+      "@type": "Article",
+      "headline": "What is suggestd on Mac?",
+      "url": "@SITE@/mac-processes/suggestd/"
+    },
+    {
+      "@type": "Article",
+      "headline": "What is VTDecoderXPCService on Mac?",
+      "url": "@SITE@/mac-processes/vtdecoderxpcservice/"
+    },
+    {
+      "@type": "Article",
+      "headline": "What is softwareupdated on Mac?",
+      "url": "@SITE@/mac-processes/softwareupdated/"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "bmd",
+      "item": "@SITE@/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "macOS processes",
+      "item": "@SITE@/mac-processes/"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- @HEADER -->
+<main id="main" class="narrow">
+  <div class="page-head">
+    <div class="crumbs"><a href="@BASE@/">bmd</a> / macos processes</div>
+    <h1>macOS processes explained</h1>
+    <p class="lead">Activity Monitor is full of odd names. Most busy ones are parts of macOS doing a job: indexing, syncing, backing up, analysing photos. Here is what each one does, when it is normal, and what to do when it is not.</p>
+    <p class="dim">Updated <time datetime="@UPDATED_ISO@">@UPDATED@</time></p>
+  </div>
+
+  <h2>The processes</h2>
+  <div class="scroll">
+    <table class="table">
+      <thead><tr><th>PROCESS</th><th>WHAT IT IS</th><th>BUSY WHEN</th></tr></thead>
+      <tbody>
+            <tr><td><a href="@BASE@/mac-processes/sysmond/">sysmond</a></td><td>sysmond is the <b>system monitor daemon</b> of macOS.</td><td>Activity Monitor is open, especially with a fast update interval.</td></tr>
+            <tr><td><a href="@BASE@/mac-processes/kernel_task/">kernel_task</a></td><td>kernel_task is the <b>core of macOS itself</b>, the kernel, shown in Activity Monitor as a process.</td><td>The Mac is hot, the disk or network is very busy, or memory is short.</td></tr>
+            <tr><td><a href="@BASE@/mac-processes/windowserver/">WindowServer</a></td><td>WindowServer <b>draws everything you see</b> on the Mac: windows, the menu bar, the Dock and every animation.</td><td>External displays, many windows, animations, or an app that redraws all the time.</td></tr>
+            <tr><td><a href="@BASE@/mac-processes/mds_stores/">mds<br>mds_stores<br>mdworker_shared</a></td><td>mds, mds_stores and mdworker_shared are <b>Spotlight</b>.</td><td>After a macOS update, a migration, a large copy or a new disk.</td></tr>
+            <tr><td><a href="@BASE@/mac-processes/mediaanalysisd/">mediaanalysisd</a></td><td>mediaanalysisd <b>analyses photos and videos</b> on your Mac, so that search, Live Text and Visual Look Up can find what is in them: text, objects, animals, plants, landmarks.</td><td>After importing photos, after a macOS update, or while the Mac is idle on power.</td></tr>
+            <tr><td><a href="@BASE@/mac-processes/photoanalysisd/">photoanalysisd</a></td><td>photoanalysisd <b>looks through your Photos library</b> for faces, people and pets, scenes and objects, and builds Memories and featured photos.</td><td>After a large import, after a macOS update, or when a big iCloud Photos library arrives on a new Mac.</td></tr>
+            <tr><td><a href="@BASE@/mac-processes/backupd/">backupd</a></td><td>backupd is <b>Time Machine</b>: the part of macOS that makes your backups.</td><td>During a backup, especially the first one, or after many files changed.</td></tr>
+            <tr><td><a href="@BASE@/mac-processes/bird/">bird</a></td><td>bird is the <b>iCloud Drive</b> sync process of macOS.</td><td>Large uploads or downloads, or folders in iCloud Drive that change all the time.</td></tr>
+            <tr><td><a href="@BASE@/mac-processes/cloudd/">cloudd</a></td><td>cloudd <b>syncs iCloud data for apps</b>: Photos, Notes, Messages, Reminders, Safari and other apps that keep data in iCloud.</td><td>On a new Mac, after signing in to iCloud again, or while iCloud Photos uploads or downloads.</td></tr>
+            <tr><td><a href="@BASE@/mac-processes/fileproviderd/">fileproviderd</a></td><td>fileproviderd is how <b>cloud storage appears in Finder</b>.</td><td>A cloud folder is syncing a lot, or many files are opened from cloud storage.</td></tr>
+            <tr><td><a href="@BASE@/mac-processes/corespotlightd/">corespotlightd</a></td><td>corespotlightd is the part of <b>Spotlight that indexes app content</b>: mail, messages, notes, reminders, Safari history and items that other apps hand to Spotlight so you can search for them.</td><td>After a macOS update, a large mail or message sync, or a new app that hands over lots of items.</td></tr>
+            <tr><td><a href="@BASE@/mac-processes/suggestd/">suggestd</a></td><td>suggestd powers <b>Siri Suggestions</b>.</td><td>After a large mail or Messages sync, or after a macOS update.</td></tr>
+            <tr><td><a href="@BASE@/mac-processes/vtdecoderxpcservice/">VTDecoderXPCService</a></td><td>VTDecoderXPCService <b>decodes video</b> for apps: Safari, QuickTime, video calls, many players.</td><td>A video is playing, maybe one you are not looking at.</td></tr>
+            <tr><td><a href="@BASE@/mac-processes/softwareupdated/">softwareupdated</a></td><td>softwareupdated <b>checks for, downloads and prepares macOS updates</b>.</td><td>A new update came out, or an update is being prepared to install.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="real">A real system process or a fake?</h2>
+  <p>Malware sometimes takes the name of a system process to blend in. The name alone tells you nothing; the place it runs from does.</p>
+  <ol>
+    <li>In <b>Activity Monitor</b>, double-click the process and open <b>Open Files and Ports</b>. One of the first lines shows the program's path.</li>
+    <li>Programs in <code>/System</code>, <code>/usr/libexec</code> and <code>/usr/sbin</code> belong to macOS and are protected from changes.</li>
+    <li>A "system" process running from your home folder, Downloads, <code>/tmp</code> or <code>/Users/Shared</code> is not what it claims. See <a href="@BASE@/check-mac-for-malware/">how to check a Mac for malware</a>.</li>
+  </ol>
+
+  <h2 id="when">When to wait and when to act</h2>
+  <ul>
+    <li><b>Wait</b> when the work has a reason and an end: after a macOS update, a migration, a large import or copy, a new disk. Leave the Mac plugged in overnight.</li>
+    <li><b>Act</b> when it never ends, runs on battery for days, or the Mac gets hot with nothing open. Restart first; each page above lists what helps next.</li>
+    <li><b>Look closer</b> at anything you do not recognise that runs from an odd place, or keeps restarting.</li>
+  </ul>
+
+  <h2 id="bmd">Let bmd explain it for you</h2>
+  <p>bmd's <b>WATCH</b> records what your Mac does while you work and, in <b>RIGHT NOW</b>, says in plain words which process is busy and why. It knows most of the macOS processes on this page, and flags programs that borrow a system process's name without being signed by Apple.</p>
+  <div class="btns">
+    <a class="btn btn-primary" href="@DMG_URL@">DOWNLOAD bmd</a>
+    <a class="btn" href="@BASE@/mac-running-slow/">WHY IS MY MAC SLOW?</a>
+  </div>
+</main>
+<!-- @FOOTER -->
+</body>
+</html>

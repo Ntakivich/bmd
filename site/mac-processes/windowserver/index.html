@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- @HEAD -->
+<title>WindowServer on Mac: why it uses so much CPU</title>
+<meta name="description" content="WindowServer draws everything on your Mac's screen. Why it uses lots of CPU with external displays and animations, and what helps.">
+<link rel="canonical" href="@SITE@/mac-processes/windowserver/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What is WindowServer on Mac?">
+<meta property="og:description" content="WindowServer draws everything on your Mac's screen. Why it uses lots of CPU with external displays and animations, and what helps.">
+<meta property="og:url" content="@SITE@/mac-processes/windowserver/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "What is WindowServer on Mac?",
+  "description": "WindowServer draws everything on your Mac's screen. Why it uses lots of CPU with external displays and animations, and what helps.",
+  "dateModified": "@UPDATED_ISO@",
+  "image": "@SITE@/assets/img/og.png",
+  "author": {
+    "@type": "Person",
+    "name": "Ntakivich",
+    "url": "https://github.com/Ntakivich"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "bmd",
+    "url": "@SITE@/"
+  },
+  "mainEntityOfPage": "@SITE@/mac-processes/windowserver/"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "bmd",
+      "item": "@SITE@/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "macOS processes",
+      "item": "@SITE@/mac-processes/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "WindowServer",
+      "item": "@SITE@/mac-processes/windowserver/"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- @HEADER -->
+<main id="main" class="narrow">
+  <article>
+    <div class="page-head">
+      <div class="crumbs"><a href="@BASE@/">bmd</a> / <a href="@BASE@/mac-processes/">macos processes</a> / windowserver</div>
+      <h1>What is WindowServer on Mac?</h1>
+      <p class="lead">WindowServer <b>draws everything you see</b> on the Mac: windows, the menu bar, the Dock and every animation. It puts the pictures of all apps together into one image for each display.</p>
+      <p class="dim">Updated <time datetime="@UPDATED_ISO@">@UPDATED@</time></p>
+    </div>
+
+    <div class="scroll">
+      <table class="table facts">
+        <tbody>
+          <tr><th scope="row">PART OF MACOS</th><td>Yes. Safe, as long as it is the real one (see <a href="#real">below</a>).</td></tr>
+          <tr><th scope="row">LIVES IN</th><td><code>/System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer</code></td></tr>
+          <tr><th scope="row">BUSY WHEN</th><td>External displays, many windows, animations, or an app that redraws all the time.</td></tr>
+          <tr><th scope="row">CAN I QUIT IT?</th><td>No. Force quitting WindowServer logs you out at once and closes every app.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <section id="why">
+      <h2>Why WindowServer is busy</h2>
+      <ul>
+        <li><b>External displays</b>, especially at a scaled resolution or a high refresh rate: each one is a large picture to draw.</li>
+        <li><b>An app that redraws constantly</b>: animated content, a video, a game, a badly behaved menu bar item.</li>
+        <li><b>Many open windows</b> across many desktops, and many apps with see-through effects.</li>
+        <li><b>Screen sharing or screen recording</b>, which copies the whole screen many times a second.</li>
+      </ul>
+    </section>
+
+    <section id="fix">
+      <h2>How to calm it down</h2>
+      <ol>
+        <li>Quit apps you are not using and close windows you no longer need.</li>
+        <li>Turn on <b>System Settings &gt; Accessibility &gt; Display &gt; Reduce transparency</b>, and <b>Reduce motion</b> if you like.</li>
+        <li>For an external display, try the display's default resolution instead of a scaled one, or a lower refresh rate.</li>
+        <li>Stop screen sharing and screen recording apps you no longer need.</li>
+        <li>Watch WindowServer while quitting apps one by one: the one that makes it drop is the cause.</li>
+      </ol>
+    </section>
+
+    <section id="off">
+      <h2>Can I turn WindowServer off?</h2>
+      <p>No. Without WindowServer there is no picture. Its CPU use is a measure of how much the apps on screen ask it to draw.</p>
+    </section>
+
+    <section id="real">
+      <h2>Is WindowServer a virus?</h2>
+      <p>No: WindowServer is part of macOS. The real WindowServer is part of macOS, inside <code>/System/Library</code>, and signed by Apple. Malware sometimes borrows the names of system processes, so if you are unsure, check where it runs from:</p>
+      <ol>
+        <li>In <b>Activity Monitor</b>, double-click WindowServer and open <b>Open Files and Ports</b>. One of the first lines shows the program's path.</li>
+        <li>A path in <code>/System</code>, <code>/usr/libexec</code> or <code>/usr/sbin</code> belongs to macOS. A copy in your home folder, Downloads, <code>/tmp</code> or <code>/Users/Shared</code> does not.</li>
+        <li>Found one in an odd place? See <a href="@BASE@/check-mac-for-malware/">how to check a Mac for malware</a>.</li>
+      </ol>
+    </section>
+
+    <section id="bmd">
+      <h2>See what keeps your Mac busy over time</h2>
+      <p>Activity Monitor shows one moment. bmd's <b>WATCH</b> records your Mac while you work, for ten minutes or a whole day, so you see whether WindowServer was busy for a moment or for hours, and what else was busy at the same time. WATCH also checks that a process called WindowServer really is Apple's: one with this name that Apple did not sign is listed under <b>WORTH A LOOK</b> as a look-alike.</p>
+      <div class="btns">
+        <a class="btn btn-primary" href="@DMG_URL@">DOWNLOAD bmd</a>
+        <a class="btn" href="@BASE@/guide/#watch">HOW WATCH WORKS</a>
+      </div>
+      <p class="dim">Free, open source and offline. macOS 14 or later on Apple silicon.</p>
+    </section>
+
+    <h2>Other processes people ask about</h2>
+    <ul class="guides">
+      <li><a href="@BASE@/mac-processes/kernel_task/"><b>kernel_task</b><span>The Mac is hot, the disk or network is very busy, or memory is short.</span></a></li>
+      <li><a href="@BASE@/mac-processes/vtdecoderxpcservice/"><b>VTDecoderXPCService</b><span>A video is playing, maybe one you are not looking at.</span></a></li>
+      <li><a href="@BASE@/mac-processes/sysmond/"><b>sysmond</b><span>Activity Monitor is open, especially with a fast update interval.</span></a></li>
+      <li><a href="@BASE@/mac-processes/"><b>All macOS processes</b><span>The full list, and how to tell a real one from a fake.</span></a></li>
+    </ul>
+  </article>
+</main>
+<!-- @FOOTER -->
+</body>
+</html>

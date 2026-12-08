@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- @HEAD -->
+<title>backupd on Mac: Time Machine using CPU and disk</title>
+<meta name="description" content="backupd is Time Machine making a backup. Why it can run for hours, how to skip a backup, and what to exclude so backups get lighter.">
+<link rel="canonical" href="@SITE@/mac-processes/backupd/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What is backupd on Mac?">
+<meta property="og:description" content="backupd is Time Machine making a backup. Why it can run for hours, how to skip a backup, and what to exclude so backups get lighter.">
+<meta property="og:url" content="@SITE@/mac-processes/backupd/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "What is backupd on Mac?",
+  "description": "backupd is Time Machine making a backup. Why it can run for hours, how to skip a backup, and what to exclude so backups get lighter.",
+  "dateModified": "@UPDATED_ISO@",
+  "image": "@SITE@/assets/img/og.png",
+  "author": {
+    "@type": "Person",
+    "name": "Ntakivich",
+    "url": "https://github.com/Ntakivich"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "bmd",
+    "url": "@SITE@/"
+  },
+  "mainEntityOfPage": "@SITE@/mac-processes/backupd/"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "bmd",
+      "item": "@SITE@/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "macOS processes",
+      "item": "@SITE@/mac-processes/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "backupd",
+      "item": "@SITE@/mac-processes/backupd/"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- @HEADER -->
+<main id="main" class="narrow">
+  <article>
+    <div class="page-head">
+      <div class="crumbs"><a href="@BASE@/">bmd</a> / <a href="@BASE@/mac-processes/">macos processes</a> / backupd</div>
+      <h1>What is backupd on Mac?</h1>
+      <p class="lead">backupd is <b>Time Machine</b>: the part of macOS that makes your backups. While it works you may also see <b>backupd-helper</b>.</p>
+      <p class="dim">Updated <time datetime="@UPDATED_ISO@">@UPDATED@</time></p>
+    </div>
+
+    <div class="scroll">
+      <table class="table facts">
+        <tbody>
+          <tr><th scope="row">PART OF MACOS</th><td>Yes. Safe, as long as it is the real one (see <a href="#real">below</a>).</td></tr>
+          <tr><th scope="row">LIVES IN</th><td>Inside <code>/System/Library/CoreServices</code>, part of macOS.</td></tr>
+          <tr><th scope="row">BUSY WHEN</th><td>During a backup, especially the first one, or after many files changed.</td></tr>
+          <tr><th scope="row">CAN I QUIT IT?</th><td>Do not force quit it. Use <b>Skip This Backup</b> instead.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <section id="why">
+      <h2>Why backupd is busy</h2>
+      <ul>
+        <li><b>The first backup</b> copies everything and can take many hours.</li>
+        <li><b>Large files that change often</b>: virtual machines, disk images, big app libraries. Each change means copying them again.</li>
+        <li><b>A network or slow disk</b> stretches every backup out.</li>
+        <li><b>"Preparing backup"</b> can take long after the disk was disconnected for a while or after a crash.</li>
+      </ul>
+    </section>
+
+    <section id="fix">
+      <h2>How to calm it down</h2>
+      <ol>
+        <li>Let it finish when you can. A backup that is done is worth more than a few minutes of speed.</li>
+        <li>To pause now, choose <b>Skip This Backup</b> in the Time Machine menu in the menu bar (switch the menu on under <b>System Settings &gt; Control Center</b>).</li>
+        <li>Exclude what does not need a backup, such as virtual machines and Downloads: <b>System Settings &gt; General &gt; Time Machine &gt; Options</b>.</li>
+        <li>In the same Options, back up daily or weekly instead of hourly if hourly backups get in the way.</li>
+      </ol>
+    </section>
+
+    <section id="off">
+      <h2>Can I turn backupd off?</h2>
+      <p>You can turn off automatic backups, but then you have no backups. Excluding heavy folders and backing up less often is the better trade.</p>
+    </section>
+
+    <section id="real">
+      <h2>Is backupd a virus?</h2>
+      <p>No: backupd is part of macOS. The real backupd lives inside <code>/System/Library/CoreServices</code> and is signed by Apple. Malware sometimes borrows the names of system processes, so if you are unsure, check where it runs from:</p>
+      <ol>
+        <li>In <b>Activity Monitor</b>, double-click backupd and open <b>Open Files and Ports</b>. One of the first lines shows the program's path.</li>
+        <li>A path in <code>/System</code>, <code>/usr/libexec</code> or <code>/usr/sbin</code> belongs to macOS. A copy in your home folder, Downloads, <code>/tmp</code> or <code>/Users/Shared</code> does not.</li>
+        <li>Found one in an odd place? See <a href="@BASE@/check-mac-for-malware/">how to check a Mac for malware</a>.</li>
+      </ol>
+    </section>
+
+    <section id="bmd">
+      <h2>See what keeps your Mac busy over time</h2>
+      <p>Activity Monitor shows one moment. bmd's <b>WATCH</b> recognises backupd by name. When it is the busiest process, <b>RIGHT NOW</b> says what it is doing and whether to wait or act, and the report shows how long it was busy.</p>
+      <div class="btns">
+        <a class="btn btn-primary" href="@DMG_URL@">DOWNLOAD bmd</a>
+        <a class="btn" href="@BASE@/guide/#watch">HOW WATCH WORKS</a>
+      </div>
+      <p class="dim">Free, open source and offline. macOS 14 or later on Apple silicon.</p>
+    </section>
+
+    <h2>Other processes people ask about</h2>
+    <ul class="guides">
+      <li><a href="@BASE@/mac-processes/mds_stores/"><b>mds_stores</b><span>After a macOS update, a migration, a large copy or a new disk.</span></a></li>
+      <li><a href="@BASE@/mac-processes/kernel_task/"><b>kernel_task</b><span>The Mac is hot, the disk or network is very busy, or memory is short.</span></a></li>
+      <li><a href="@BASE@/mac-processes/softwareupdated/"><b>softwareupdated</b><span>A new update came out, or an update is being prepared to install.</span></a></li>
+      <li><a href="@BASE@/mac-processes/"><b>All macOS processes</b><span>The full list, and how to tell a real one from a fake.</span></a></li>
+    </ul>
+  </article>
+</main>
+<!-- @FOOTER -->
+</body>
+</html>

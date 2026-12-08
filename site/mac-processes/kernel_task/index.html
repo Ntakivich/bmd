@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- @HEAD -->
+<title>kernel_task on Mac: why it uses so much CPU and memory</title>
+<meta name="description" content="kernel_task is the core of macOS. Why it shows high CPU when the Mac is hot, why it holds gigabytes of memory, and what you can do about it.">
+<link rel="canonical" href="@SITE@/mac-processes/kernel_task/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What is kernel_task on Mac?">
+<meta property="og:description" content="kernel_task is the core of macOS. Why it shows high CPU when the Mac is hot, why it holds gigabytes of memory, and what you can do about it.">
+<meta property="og:url" content="@SITE@/mac-processes/kernel_task/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "What is kernel_task on Mac?",
+  "description": "kernel_task is the core of macOS. Why it shows high CPU when the Mac is hot, why it holds gigabytes of memory, and what you can do about it.",
+  "dateModified": "@UPDATED_ISO@",
+  "image": "@SITE@/assets/img/og.png",
+  "author": {
+    "@type": "Person",
+    "name": "Ntakivich",
+    "url": "https://github.com/Ntakivich"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "bmd",
+    "url": "@SITE@/"
+  },
+  "mainEntityOfPage": "@SITE@/mac-processes/kernel_task/"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "bmd",
+      "item": "@SITE@/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "macOS processes",
+      "item": "@SITE@/mac-processes/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "kernel_task",
+      "item": "@SITE@/mac-processes/kernel_task/"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- @HEADER -->
+<main id="main" class="narrow">
+  <article>
+    <div class="page-head">
+      <div class="crumbs"><a href="@BASE@/">bmd</a> / <a href="@BASE@/mac-processes/">macos processes</a> / kernel_task</div>
+      <h1>What is kernel_task on Mac?</h1>
+      <p class="lead">kernel_task is the <b>core of macOS itself</b>, the kernel, shown in Activity Monitor as a process. It manages memory, disks, hardware and which program runs when. When the Mac gets too warm, it also holds the CPU back from the apps that heat it up.</p>
+      <p class="dim">Updated <time datetime="@UPDATED_ISO@">@UPDATED@</time></p>
+    </div>
+
+    <div class="scroll">
+      <table class="table facts">
+        <tbody>
+          <tr><th scope="row">PART OF MACOS</th><td>Yes. Safe, as long as it is the real one (see <a href="#real">below</a>).</td></tr>
+          <tr><th scope="row">LIVES IN</th><td>The macOS kernel. It has no app of its own and always has process ID 0.</td></tr>
+          <tr><th scope="row">BUSY WHEN</th><td>The Mac is hot, the disk or network is very busy, or memory is short.</td></tr>
+          <tr><th scope="row">CAN I QUIT IT?</th><td>No. Quitting the kernel would stop the whole Mac, and macOS does not let you.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <section id="why">
+      <h2>Why kernel_task is busy</h2>
+      <ul>
+        <li><b>Heat.</b> Apple describes this in its own support article: when the CPU gets too hot, kernel_task makes it less available to the processes using it heavily. In Activity Monitor this looks like kernel_task taking a big share of the CPU. It is the effect, not the cause.</li>
+        <li><b>Lots of disk or network traffic.</b> Copying large files, a backup, syncing or a fast download all pass through the kernel.</li>
+        <li><b>Short memory.</b> When memory runs low, macOS compresses it and swaps it to disk, and the kernel does that work.</li>
+        <li><b>Hardware.</b> Many external devices, a busy external display or a misbehaving accessory can keep the kernel busy.</li>
+      </ul>
+    </section>
+
+    <section id="fix">
+      <h2>How to calm it down</h2>
+      <ol>
+        <li>Sort Activity Monitor by <b>% CPU</b> and look below kernel_task: the app that works hard is the real cause. Quit or pause it.</li>
+        <li>Give the Mac air: a hard surface, free vents, no direct sun. On a laptop, charging and an external display add heat.</li>
+        <li>Check the <b>Memory</b> tab. If the memory pressure graph is yellow or red, close apps and browser tabs you are not using.</li>
+        <li>Unplug accessories one by one if the Mac is busy with nothing else running.</li>
+        <li>Restart the Mac and install pending macOS updates.</li>
+      </ol>
+    </section>
+
+    <section id="off">
+      <h2>Can I turn kernel_task off?</h2>
+      <p>No. kernel_task is macOS. The useful question is what makes it work hard, which is almost always heat or another app.</p>
+    </section>
+
+    <section id="more">
+      <h2>Why does kernel_task use so much memory?</h2>
+      <p>Activity Monitor counts the kernel's own memory under kernel_task: memory for the system, for drivers and for hardware. A few gigabytes are normal, more on Macs with lots of memory. It is not a leak, and closing apps does not shrink it much.</p>
+    </section>
+
+    <section id="real">
+      <h2>Is kernel_task a virus?</h2>
+      <p>No: kernel_task is part of macOS. kernel_task has no file you could replace: it is the kernel. A <em>program</em> called kernel_task running from a folder is a fake. Malware sometimes borrows the names of system processes, so if you are unsure, check where it runs from:</p>
+      <ol>
+        <li>In <b>Activity Monitor</b>, double-click kernel_task and open <b>Open Files and Ports</b>. One of the first lines shows the program's path.</li>
+        <li>A path in <code>/System</code>, <code>/usr/libexec</code> or <code>/usr/sbin</code> belongs to macOS. A copy in your home folder, Downloads, <code>/tmp</code> or <code>/Users/Shared</code> does not.</li>
+        <li>Found one in an odd place? See <a href="@BASE@/check-mac-for-malware/">how to check a Mac for malware</a>.</li>
+      </ol>
+    </section>
+
+    <section id="bmd">
+      <h2>See what keeps your Mac busy over time</h2>
+      <p>Activity Monitor shows one moment. bmd's <b>WATCH</b> records your Mac while you work, for ten minutes or a whole day, so you see whether kernel_task was busy for a moment or for hours, and what else was busy at the same time. WATCH also checks that a process called kernel_task really is Apple's: one with this name that Apple did not sign is listed under <b>WORTH A LOOK</b> as a look-alike.</p>
+      <div class="btns">
+        <a class="btn btn-primary" href="@DMG_URL@">DOWNLOAD bmd</a>
+        <a class="btn" href="@BASE@/guide/#watch">HOW WATCH WORKS</a>
+      </div>
+      <p class="dim">Free, open source and offline. macOS 14 or later on Apple silicon.</p>
+    </section>
+
+    <h2>Other processes people ask about</h2>
+    <ul class="guides">
+      <li><a href="@BASE@/mac-processes/windowserver/"><b>WindowServer</b><span>External displays, many windows, animations, or an app that redraws all the time.</span></a></li>
+      <li><a href="@BASE@/mac-processes/mds_stores/"><b>mds_stores</b><span>After a macOS update, a migration, a large copy or a new disk.</span></a></li>
+      <li><a href="@BASE@/mac-processes/backupd/"><b>backupd</b><span>During a backup, especially the first one, or after many files changed.</span></a></li>
+      <li><a href="@BASE@/mac-processes/"><b>All macOS processes</b><span>The full list, and how to tell a real one from a fake.</span></a></li>
+    </ul>
+  </article>
+</main>
+<!-- @FOOTER -->
+</body>
+</html>
